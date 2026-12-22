@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AYUNAN, BOS_X, BOS_Z, MASUK, MEJA_X, PINGPONG, kena, melangkah } from './denah.js';
+import { AYUNAN, BOS_X, BOS_Z, DUDUK_MAGANG, MASUK, MEJA_X, PINGPONG, PINTU, kena, melangkah, rute } from './denah.js';
 
 test('perabot tidak bisa ditembus dari arah mana pun', () => {
   for (let i = 0; i < 400; i++) {
@@ -17,4 +17,11 @@ test('semua orang bisa didatangi dari titik masuk', () => {
   }
   const tempat = [...MEJA_X.flatMap(x => [[x, -2.13], [x, 0.08]]), [BOS_X, BOS_Z], [-4.95, -3.42], [-5.5, 1.4], [2.9, -3.6], [PINGPONG[0] + 1.45, PINGPONG[1]], ...AYUNAN];
   for (const [x, z] of tempat) assert.ok(titik.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.3), `tidak terjangkau: ${x}, ${z}`);
+});
+
+test('anak magang bisa datang dan pulang dari semua kursi', () => {
+  for (const t of DUDUK_MAGANG) for (const [dari, ke] of [[PINTU, t], [t, PINTU]]) {
+    const r = rute(dari, ke, dari.p);
+    assert.ok(r.length > 2 && r.flat().every(Number.isFinite)); assert.deepEqual(r[0], dari.p); assert.deepEqual(r.at(-1), ke.p);
+  }
 });

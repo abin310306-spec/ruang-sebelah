@@ -18,7 +18,7 @@ export const AGEN = [
 export const BOS = { id: 'restu', nama: 'Restu', inisial: 'Re', peran: 'Manajer, pintu semua permintaan acc', warna: '#2B3242', jas: '#2B3242', dasi: '#8E2F3C', rambut: '#4A4644', kulit: '#C08A62' };
 
 // Kamu sendiri, saat jalan-jalan di dalam kantor
-export const KAMU = { id: 'kamu', nama: 'Kamu', inisial: 'Km', warna: '#A8446B', celana: '#8A7A62', rambut: '#1E1A19', kulit: '#C98F65' };
+export const KAMU = { id: 'pemilik', nama: 'Kamu', inisial: 'Km', warna: '#A8446B', celana: '#8A7A62', rambut: '#1E1A19', kulit: '#C98F65' };
 
 // Naskah simulasi. Setelah langkah terakhir, keadaannya kembali sama seperti awal.
 export const NASKAH = [

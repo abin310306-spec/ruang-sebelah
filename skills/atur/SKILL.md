@@ -26,7 +26,7 @@ Permintaan pengguna: $ARGUMENTS
    | `titi` | mengecek hasil |
    | `sastra` | menulis dokumentasi |
    | `restu` | manajer, tempat minta izin dan lapor hasil |
-   | `kamu` | pengguna sendiri, saat jalan-jalan di kantor |
+   | `pemilik` | pengguna sendiri, saat jalan-jalan di kantor ("saya", "aku", "gua") |
 
    Anak magang (subagen) tidak punya nama sendiri; mereka ikut nama pembimbingnya.
 

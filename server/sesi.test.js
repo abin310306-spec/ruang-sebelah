@@ -3,7 +3,7 @@ import { appendFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { pembuka, pertanyaanAkhir, siapa } from './peran.js';
+import { pembuka, pertanyaanAkhir, siapa, tautanFile } from './peran.js';
 import { Pembaca } from './sesi.js';
 import { saring } from './atur.js';
 
@@ -114,6 +114,8 @@ test('pengaturan disaring: nama kepanjangan dipotong, kunci dan alamat asing dib
 
 test('blok kode di jawaban tidak pernah ikut ke laporan atau pertanyaan', () => {
   const p = '```', kasus = [`Isi .env:\n${p}\nKUNCI=RAHASIA\n${p}`, `Isi .env:\n\n${p}sh\nA=1\n\nKUNCI=RAHASIA\n${p}\n\nBeres.`, `Isi:\n~~~\n\nRAHASIA`, `- isi:\n  ${p}\n  RAHASIA\n  ${p}`, `> ${p}\n> RAHASIA\n> ${p}`, `1. ${p}\nRAHASIA\n${p}`, `${p}${'`'}\n${p}\nRAHASIA\n${p}${'`'}`];
+  kasus.push(`Isi:\n\n    RAHASIA`, `Isi:\n${p}diff\n- ${p}\n\nRAHASIA\n${p}`, `<pre>\n\nRAHASIA</pre>\n\nBeres.`, `1) ${p}\nRAHASIA\n${p}`, `Isi:\r\n${p}\r\nRAHASIA\r\n${p}`, `Isi:\n\n>     RAHASIA`);
+  assert.equal(pertanyaanAkhir('Ini:\n\n    RAHASIA?'), null); assert.deepEqual(tautanFile(`${p}\n[a](RAHASIA.env)\n${p}\n[b](jadi.md)`, '/x').length, 1);
   for (const t of kasus) assert.doesNotMatch(pembuka(t), /RAHASIA/, t);
   assert.equal(pembuka(kasus[1]), 'Isi .env: Beres.');
   assert.equal(pertanyaanAkhir(`Ini:\n${p}\nRAHASIA?`), null);
@@ -133,7 +135,8 @@ test('subagen yang jalan jadi anak magang, lalu pulang setelah selesai', async (
   await writeFile(jalur, baris({ type: 'user', timestamp: jam(-50), message: { content: 'RAHASIA' } }) + pakai('b', 'Read', { file_path: 'x.js' }, -40)); await p.cariFile(); await p.bacaBaru();
   const k = p.keadaan(kini); assert.equal(k.magang.length, 1);
   assert.deepEqual([k.magang[0].mentor, k.magang[0].jenis, k.magang[0].tugas, k.magang[0].riwayat[0].teks], ['titi', 'code-reviewer', 'Cek tombol', 'Membaca x.js']);
-  assert.equal(p.keadaan(kini + 16 * 60e3).magang.length, 0); // hilang tanpa kabar
+  assert.equal(p.keadaan(kini + 16 * 60e3).magang.length, 1); // alatnya masih jalan
+  assert.equal(p.keadaan(kini + 61 * 60e3).magang.length, 0); // hilang tanpa kabar
   assert.ok(k.obrolan.some(o => o.ke === 'titi' && /Titip anak magang: Cek tombol/.test(o.teks))); assert.doesNotMatch(JSON.stringify(k), /RAHASIA/);
   await appendFile(jalur, bicara('Beres, isi rahasia.', -5)); await p.bacaBaru();
   const s = p.keadaan(kini); assert.equal(s.magang.length, 0); assert.ok(s.obrolan.some(o => o.dari === 'titi' && /beres/.test(o.teks))); assert.doesNotMatch(JSON.stringify(s), /isi rahasia/);

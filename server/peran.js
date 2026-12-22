@@ -31,7 +31,7 @@ export function pisahAlamat(jalur) {
 // File yang ditautkan di jawaban akhir, termasuk yang dibuat lewat perintah terminal
 export function tautanFile(teks, cwd) {
   const hasil = [];
-  for (const [, t] of String(teks ?? '').matchAll(/\]\(([^)\s]+)\)/g)) {
+  for (const [, t] of tanpaBlokKode(teks).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (/^([a-z][a-z+.-]+:|#|\/\/)/i.test(t)) continue;
     let j; try { j = decodeURI(t).replace(/:\d+$/, ''); } catch { continue; }
     if (/\.[a-z0-9]{1,6}$/i.test(j) && (cwd || isAbsolute(j))) hasil.push({ jalur: resolve(cwd ?? '/', j).replaceAll('\\', '/'), aksi: 'hasil', baris: 0 });
@@ -41,10 +41,11 @@ export function tautanFile(teks, cwd) {
 // Buang blok kode (``` atau ~~~), termasuk yang tidak ditutup: isinya bisa berupa isi file atau hasil perintah
 function tanpaBlokKode(teks) {
   let pagar = null; const hasil = [];
-  for (const b of String(teks ?? '').split('\n')) {
-    const m = /^[\s>*+\-\d.]*(`{3,}|~{3,})(.*)$/.exec(b);
-    if (pagar) { if (m && m[1][0] === pagar[0] && m[1].length >= pagar.length && !m[2].trim()) pagar = null; }
+  for (const b of String(teks ?? '').replace(/<pre[\s\S]*?(<\/pre>|$)/gi, '\n').split(/\r?\n/)) {
+    const m = /^[\s>*+\-\d.)]*(`{3,}|~{3,})(.*)$/.exec(b);
+    if (pagar) { const t = /^[\s>]*(`{3,}|~{3,})\s*$/.exec(b); if (t && t[1][0] === pagar[0] && t[1].length >= pagar.length) pagar = null; } // penutup tidak boleh berawalan tanda diff atau daftar
     else if (m && !(m[1][0] === '`' && m[2].includes('`'))) { pagar = m[1]; hasil.push(''); }
+    else if (/^[>\s]*( {4}|\t)/.test(b)) hasil.push(''); // blok kode yang ditandai dengan menjorok
     else hasil.push(b);
   }
   return hasil.join('\n');

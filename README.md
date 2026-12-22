@@ -32,14 +32,14 @@ Kantornya terbuka di peramban, di `http://127.0.0.1:4321`.
 | `/ruang-sebelah:atur` | Ganti judul kantor dan nama orangnya |
 | `/ruang-sebelah:tutup` | Matikan server |
 
-Contoh: `/ruang-sebelah:atur karya jadi Budi, judulnya Kantor Budi`
+Contoh: `/ruang-sebelah:atur karya jadi Budi, gua jadi Tony, judulnya Kantor Budi`
 
 ## Di dalam kantor
 
 ![Kamu berjalan di dalam kantor dan menyapa agen](design/jalan.png)
 
 - **Jalan-jalan.** Klik "Jalan-jalan", lalu jalan pakai `W` `A` `S` `D` atau panah. `Shift` buat lari, `E` buat nyapa orang di dekatmu dan lihat kerjaannya, `Esc` buat keluar. Di HP pakai lingkaran geser.
-- **Anak magang.** Tiap subagen yang sedang jalan masuk sebagai anak magang dan duduk di samping pembimbingnya, paling banyak empat. Begitu selesai, dia pamit pulang.
+- **Anak magang.** Tiap subagen yang sedang jalan masuk sebagai anak magang dan duduk di samping pembimbingnya, atau di meja sebelah kalau kursinya sudah dipakai. Paling banyak empat. Begitu selesai, dia pamit pulang.
 - **Obrolan kantor.** Siapa dititipi apa, apa yang beres, dan apa yang gagal, urut dari yang terbaru.
 - **Waduh.** Orang yang langkahnya gagal kaget sebentar, dan kartunya menyebut langkah yang mana.
 - **Siang dan malam.** Cahayanya ikut jam di komputermu. Tombol bulan membaliknya.
@@ -74,13 +74,13 @@ Server membaca catatan sesi Claude Code di `~/.claude/projects` dan tidak mengub
 - **Tidak ditampilkan:** isi file, pesan kamu, teks perintah, hasil perintah, dan blok kode di jawaban Claude.
 - Kalau Claude mengutip sesuatu yang rahasia di paragraf pertama jawabannya, kutipan itu ikut tampil.
 - Server hanya mendengarkan di `127.0.0.1`, jadi pengguna lain di komputer yang sama juga bisa membukanya. Catatan sesi tidak dikirim ke mana pun. Halamannya mengambil huruf dari Google Fonts.
-- Plugin ini memasang satu hook `Notification` yang memberi tahu kantor saat Claude menunggu izin. Kantor tidak bisa menyetujui apa pun; jawabannya tetap di Claude Code. Tombol Acc dan Tolak hanya ada di simulasi.
+- Plugin ini memasang satu hook `Notification` yang memberi tahu kantor saat Claude menunggu izin. Kantor tidak bisa menyetujui apa pun; jawabannya tetap di Claude Code. Tombol Acc dan Tolak hanya ada di simulasi. Pemberitahuannya selalu dikirim ke port 4321, jadi jangan pakai port itu untuk program yang tidak kamu percaya.
 
 ## Batasannya
 
 - File yang diubah lewat perintah terminal tidak tercatat, kecuali ditautkan di jawaban Claude.
 - Isi "Obrolan kantor" ditulis ulang dari langkah yang tercatat, bukan percakapan asli antaragen.
-- Subagen yang berhenti tanpa catatan selesai baru dianggap pulang setelah 15 menit.
+- Subagen yang berhenti tanpa catatan selesai baru dianggap pulang setelah 15 menit, atau satu jam kalau alat terakhirnya belum selesai.
 - Main dan ngobrol para agen di ruangan cuma hiasan. Status yang benar ada di daftar sebelah kanan.
 - Sejauh ini baru dites di Windows 11. Kalau ada yang rusak di macOS atau Linux, kabari lewat Issues.
 

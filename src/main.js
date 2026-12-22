@@ -92,13 +92,15 @@ const barisMagang = {};
 const sebut = id => (id === BOS.id ? BOS.nama : cari(id)?.nama ?? 'Magang');
 function aturMagang(baru) {
   magang = baru.map(m => ({ langkah: 0, gagal: 0, riwayat: [], proyek: null, ...m, status: 'kerja', berjalan: true, nama: `Magang ${sebut(m.mentor)}`, peran: `Subagen ${m.jenis}, dibimbing ${sebut(m.mentor)}` }));
-  for (const id in barisMagang) if (!magang.some(m => m.id === id)) { barisMagang[id].remove(); delete barisMagang[id]; if (pilihId === id) pilih(null); }
+  const pergi = Object.keys(barisMagang).filter(id => !magang.some(m => m.id === id));
+  for (const id of pergi) { if (barisMagang[id].contains(document.activeElement)) $('#keBos').focus({ preventScroll: true }); barisMagang[id].remove(); delete barisMagang[id]; }
   for (const m of magang) if (!barisMagang[m.id]) {
     const li = document.createElement('li'); li.innerHTML = '<button type="button" aria-pressed="false"><span class="nama"></span><span class="st kerja"></span><span class="tugas"></span></button>';
     li.querySelector('.st').textContent = STATUS.kerja; li.querySelector('.nama').textContent = m.nama; li.querySelector('.tugas').textContent = m.tugas;
     li.firstChild.addEventListener('click', () => pilih(pilihId === m.id ? null : m.id)); $('#daftarMagang').append(li); barisMagang[m.id] = li;
   }
   kantor?.magang(magang);
+  if (pergi.includes(pilihId)) pilih(null);
 }
 function aturObrolan(baru) {
   obrolan = baru; const k = JSON.stringify(baru.slice(0, 8)); if (k === kunciObrolan) return; kunciObrolan = k;
@@ -123,11 +125,16 @@ function gambar() {
   kartu();
 }
 function kartu() {
-  gambarKartu({ id: kosong ? null : pilihId, agen: [...agen, ...magang], laporan, lagi: kantor?.lagi(pilihId) ?? '', tutup: () => { const id = pilihId; pilih(null); (baris[id] ?? barisMagang[id]?.firstChild ?? $('#keBos')).focus({ preventScroll: true }); } });
+  gambarKartu({ id: kosong ? null : pilihId, agen: [...agen, ...magang], laporan, lagi: kantor?.lagi(pilihId) ?? '', tutup: () => pilih(null) });
 }
 setInterval(() => { if (pilihId && !jeda) kartu(); }, 1000); // lama kerja dan kegiatan ikut berjalan
 
-function pilih(id) { pilihId = id; gambar(); kantor?.ikuti(id); }
+function pilih(id) {
+  // kartu ditutup saat fokus ada di dalamnya: kembalikan fokus ke orangnya di daftar
+  const lama = pilihId, diKartu = !id && $('#kartu').contains(document.activeElement);
+  pilihId = id; gambar(); kantor?.ikuti(id);
+  if (diKartu) (baris[lama] ?? barisMagang[lama]?.firstChild ?? $('#keBos')).focus({ preventScroll: true });
+}
 
 const KABAR = { kerja: 'mulai kerja', nunggu: `lapor ke ${BOS.nama}`, selesai: 'selesai', diam: 'istirahat' };
 const kabarkan = a => { $('#kabar').textContent = `Barusan: ${a.nama} ${KABAR[a.status]}.`; };
@@ -148,6 +155,7 @@ function maju() {
     bilang(a.id, 'jarvis', `Gagal: ${n.tugas}`, 'gagal'); gambar(); jatuh(a); return;
   }
   const a = cari(n.id), ganti = a.status !== n.status;
+  if (ganti) a.kandas = null;
   Object.assign(a, { jenis: null }, n, { mulai: Date.now(), berjalan: n.status === 'kerja' });
   if (ganti) {
     for (const r of a.riwayat) r.selesai ??= Date.now();
@@ -167,6 +175,7 @@ function maju() {
 let tertahan = null, sudahAda = false;
 function terapkan(d) {
   if (jeda && sudahAda && !d.orang.some(o => o.status === 'nunggu' && cari(o.id).status !== 'nunggu')) { tertahan = d; return; }
+  tertahan = null; // yang ini lebih baru dari yang sempat ditahan
   const kagetan = [];
   for (const o of d.orang) {
     const a = cari(o.id), ganti = a.status !== o.status, baru = o.status === 'nunggu' && (ganti || a.tanya !== o.tanya);
@@ -222,7 +231,8 @@ $('#jalan').addEventListener('click', () => aturJalan(!diDalam));
 $('#sapa').addEventListener('click', () => kantor.sapa());
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (pilihId) pilih(null); else aturJalan(false); return; }
-  if (!diDalam || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (diDalam && (e.ctrlKey || e.metaKey || e.altKey)) { tekan.clear(); kirimArah(false); return; } // macOS tidak mengirim keyup selama Cmd ditekan
+  if (!diDalam) return;
   if (e.code === 'KeyE' && !e.repeat) { kantor.sapa(); return; }
   if (TUTS[e.code] && !(e.code.startsWith('Arrow') && e.target.closest?.('aside, #kartu'))) { tekan.add(e.code); e.preventDefault(); } // panah tetap menggulir daftar kalau fokusnya di sana
   if (tekan.size) kirimArah(e.shiftKey);

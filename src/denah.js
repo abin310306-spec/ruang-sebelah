@@ -38,3 +38,22 @@ export function melangkah(x, z, dx, dz) {
   }
   return [x, z];
 }
+
+// Anak magang duduk di sisi kanan meja pembimbingnya, pakai bangku dan laptop sendiri
+export const DUDUK_MAGANG = [0, 1, 2, 3, 4, 5].map(i => {
+  const x = MEJA_X[i % 3] + 0.84, atas = i < 3;
+  return atas ? { p: [x, -2.16], arah: 0, pose: 'ketik', duduk: 0.42, lewat: [[x, -2.95]], lorong: 'A' } : { p: [x, 0.11], arah: Math.PI, pose: 'ketik', duduk: 0.42, lewat: [[x, 1.25]], lorong: 'B' };
+});
+export const PINTU = { p: [HUB, 4.25], arah: 0, pose: 'berdiri', duduk: 0, lewat: [[HUB, 4.0]], lorong: 'M' };
+
+// Titik-titik yang dilewati dari satu tempat ke tempat lain, lewat lorong
+export function rute(dari, ke, posisi) {
+  const a = [posisi, ...dari.lewat], b = [...ke.lewat].reverse();
+  const u = a.at(-1), v = b[0];
+  if (dari.lorong !== ke.lorong) {
+    const timur = 'AB'.includes(dari.lorong) && 'AB'.includes(ke.lorong), jauh = h => Math.abs(u[0] - h) + Math.abs(v[0] - h);
+    const h = timur && jauh(HUB_TIMUR) < jauh(HUB) ? HUB_TIMUR : HUB;
+    a.push([h, u[1]], [h, v[1]]);
+  }
+  return [...a, ...b, ke.p].filter((t, i, s) => !i || Math.hypot(t[0] - s[i - 1][0], t[1] - s[i - 1][1]) > 0.02);
+}

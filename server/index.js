@@ -17,7 +17,8 @@ let terakhir = '';
 
 const server = createServer(async (req, res) => {
   // Tolak alamat selain localhost, supaya situs lain tidak bisa mengintip lewat DNS yang dibelokkan
-  const host = req.headers.host ?? '', dariHP = !!atur.alamatHP && host === atur.alamatHP;
+  const host = req.headers.host ?? '', lewatPerantara = !!req.headers['x-forwarded-for'], dariHP = !!atur.alamatHP && host === atur.alamatHP;
+  if (lewatPerantara && !dariHP) { res.writeHead(403).end(); return; } // Tailscale meneruskan Host apa adanya, jadi tamu tidak boleh mengaku sebagai localhost
   if (!dariHP && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) { res.writeHead(403).end(); return; }
   if (dariHP && req.method !== 'GET') { res.writeHead(405).end(); return; } // dari HP hanya bisa melihat
   const jalur = req.url.split('?')[0];
@@ -29,7 +30,7 @@ const server = createServer(async (req, res) => {
     let isi = '';
     try { for await (const b of req) { isi += b; if (isi.length > 65536) { res.writeHead(413).end(); return; } } } catch { return; } // pengirim putus di tengah jalan
     let d; try { d = JSON.parse(isi); } catch { res.writeHead(400).end(); return; }
-    if (d?.notification_type === 'permission_prompt' && typeof d.session_id === 'string') { pembaca.catatIzin(d.session_id, Date.now(), String(d.message ?? '').slice(0, 90)); siarkan(); }
+    if (d?.notification_type === 'permission_prompt' && typeof d.session_id === 'string') { pembaca.catatIzin(d.session_id, Date.now(), typeof d.message === 'string' ? d.message.slice(0, 90) : ''); siarkan(); }
     res.writeHead(200).end(); return; // balasan kosong: tidak menyetujui dan tidak menolak apa pun
   }
   if (req.method !== 'GET') { res.writeHead(405).end(); return; }

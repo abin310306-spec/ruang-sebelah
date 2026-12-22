@@ -6,10 +6,12 @@ disable-model-invocation: true
 allowed-tools: Bash(node "*/skrip/ruang.mjs" *), PowerShell(node "*/skrip/ruang.mjs" *)
 ---
 
-Jalankan perintah ini satu kali:
+Permintaan pengguna: $ARGUMENTS
+
+Jalankan perintah ini satu kali. Tambahkan kata `simulasi` di ujungnya hanya kalau pengguna memintanya, dan jangan tambahkan yang lain:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/skrip/ruang.mjs" buka $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/skrip/ruang.mjs" buka
 ```
 
 Kalau berhasil, balas satu kalimat berisi alamat yang dicetak, dalam bahasa yang dipakai pengguna. Kantornya terbuka sendiri di peramban dan tetap jalan sampai ditutup dengan `/ruang-sebelah:tutup`. Kalau pengguna bertanya caranya: tombol "Jalan-jalan" untuk masuk ke kantor, `W` `A` `S` `D` untuk jalan, `E` untuk menyapa, `Esc` untuk keluar.

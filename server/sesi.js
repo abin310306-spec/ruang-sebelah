@@ -11,6 +11,7 @@ const MASIH_KERJA = 1.5 * MENIT;  // orang tetap di meja sebentar setelah tool t
 const MASIH_HANGAT = 30 * MENIT;  // setelah ini yang selesai kembali diam
 const LANGKAH = 5 * MENIT, JUMLAH_LANGKAH = 24; // jejak dua jam terakhir
 const MAGANG_HILANG = 15 * MENIT; // subagen yang berhenti tanpa pamit dianggap pulang
+const MAGANG_LAMA = 60 * MENIT;   // kecuali satu alatnya memang masih jalan
 const BARU_GAGAL = 10 * MENIT;    // selama ini langkah gagal masih disebut di kartu orangnya
 const OBROLAN = 3 * 60 * MENIT;    // obrolan yang ditampilkan
 const POTONGAN = 4 * 1024 * 1024;
@@ -177,7 +178,8 @@ export class Pembaca {
 
   // Subagen yang benar-benar sedang jalan: masing-masing satu anak magang di samping pembimbingnya
   magang(kini, semua) {
-    return [...this.file.values()].map(f => f.magang).filter(m => m?.mulai && !m.usai && kini - m.terakhir < MAGANG_HILANG).sort((a, b) => a.mulai - b.mulai).slice(0, 4).map(m => {
+    const sibuk = new Set(semua.filter(k => k.magang && !k.selesai).map(k => k.magang));
+    return [...this.file.values()].map(f => f.magang).filter(m => m?.mulai && !m.usai && kini - m.terakhir < (sibuk.has(m.id) ? MAGANG_LAMA : MAGANG_HILANG)).sort((a, b) => a.mulai - b.mulai).slice(0, 4).map(m => {
       const punya = semua.filter(k => k.magang === m.id), akhir = punya.at(-1);
       return { id: m.id, jenis: m.jenis, mentor: m.mentor, status: 'kerja', tugas: m.tugas, mulai: m.mulai, berjalan: true, proyek: akhir?.proyek ?? null, langkah: punya.length, gagal: punya.filter(k => k.gagal).length,
         riwayat: punya.slice(-6).reverse().map(k => ({ teks: k.teks, oleh: k.id, mulai: k.mulai, selesai: k.selesai, gagal: !!k.gagal })) };

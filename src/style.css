@@ -56,6 +56,8 @@ header h1,header p{transition:color .6s}
 .malam header p{color:#D5CFC2}
 .malam #jalan[aria-pressed=false]{background:var(--kertas);color:var(--tinta)}
 .malam #jalan[aria-pressed=false]:hover{background:var(--latar)}
+/* tombol yang berdiri langsung di atas latar gelap butuh garis fokus terang */
+.malam #jalan:focus-visible,.malam #sapa:focus-visible{outline-color:var(--kertas)}
 /* Jalan-jalan: satu tombol tinta di panggung, karena ini ajakan utamanya */
 #jalan{position:absolute;right:20px;top:20px;padding:0 18px;background:var(--tinta);color:var(--kertas)}
 #jalan:hover,#sapa:hover{background:#403B34}
@@ -166,6 +168,9 @@ aside h2{font-size:24px;line-height:1.15;padding:0 10px}
 aside label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;font-size:15px}
 input{width:20px;height:20px;accent-color:var(--tinta)}
 
+#pin.kosong .pin:not(.kamu){display:none}
+@media (max-width:1200px){#kartu{bottom:84px;max-height:calc(100% - 104px)}} /* layar sedang: kartu naik supaya tidak menutup kendali */
+@media (max-height:480px){header p{display:none}}
 @media (max-width:900px){
   main{display:block;height:auto;min-height:0}
   .panggung{height:min(68vh,540px)}
@@ -177,6 +182,6 @@ input{width:20px;height:20px;accent-color:var(--tinta)}
   #jalan{top:auto;right:12px;bottom:72px}
   #pandu{top:12px;max-width:none;width:calc(100% - 24px)}
   /* di HP kartunya jadi lembar bawah, supaya rinciannya tetap lengkap */
-  #kartu{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:52dvh}
+  #kartu{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:52dvh;z-index:3}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}}
