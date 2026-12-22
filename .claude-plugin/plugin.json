@@ -1,0 +1,10 @@
+{
+  "name": "ruang-sebelah",
+  "version": "1.0.0",
+  "description": "Kantor 3D di laptop sendiri yang menampilkan agen Claude Code kamu bekerja, minta izin, dan main pingpong saat nganggur.",
+  "author": { "name": "Ahmad Rafsan Maynarazbin", "url": "https://github.com/abin310306-spec" },
+  "homepage": "https://github.com/abin310306-spec/ruang-sebelah",
+  "repository": "https://github.com/abin310306-spec/ruang-sebelah",
+  "license": "MIT",
+  "keywords": ["agents", "dashboard", "3d", "monitoring", "three.js", "indonesia"]
+}

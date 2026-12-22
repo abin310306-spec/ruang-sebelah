@@ -1,0 +1,8 @@
+{
+  "name": "ruang-sebelah",
+  "description": "Ruang Sebelah: kantor 3D untuk agen Claude Code.",
+  "owner": { "name": "Ahmad Rafsan Maynarazbin" },
+  "plugins": [
+    { "name": "ruang-sebelah", "source": "./", "description": "Kantor 3D di laptop sendiri yang menampilkan agen Claude Code kamu bekerja." }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "ruang-sebelah",
+  "version": "1.0.0",
+  "description": "Kantor 3D lokal untuk agen Claude Code",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node skrip/ruang.mjs buka",
+    "stop": "node skrip/ruang.mjs tutup",
+    "test": "node --test server/sesi.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.160.0"
+  }
+}

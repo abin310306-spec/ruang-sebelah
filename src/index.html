@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Ruang Sebelah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+</head>
+<body>
+<main>
+  <section class="panggung" id="panggung" aria-label="Kantor 3D">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <div id="pin" aria-hidden="true"></div>
+    <div id="efek" aria-hidden="true"></div>
+    <header>
+      <h1 id="judul">Ruang Sebelah</h1>
+      <p>Pemantau agen Claude di laptop sendiri. Yang butuh acc lapor ke <span data-bos>Restu</span>.</p>
+    </header>
+    <div id="muat" class="pesan" role="status">Menyiapkan kantor...</div>
+    <div id="gagal" class="pesan" role="alert" hidden>
+      <p>Tampilan 3D tidak bisa dimuat di peramban ini. Daftar agen tetap bisa dipakai.</p>
+      <button type="button" id="cobaLagi">Coba muat lagi</button>
+    </div>
+    <section id="kartu" aria-label="Detail agen" inert></section>
+    <div class="kendali" role="group" aria-label="Kamera dan simulasi">
+      <button type="button" id="jeda" aria-pressed="false">Jeda</button>
+      <button type="button" id="awal">Lihat semua</button>
+      <button type="button" id="kiri" aria-label="Putar ke kiri"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+      <button type="button" id="kanan" aria-label="Putar ke kanan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+      <button type="button" id="jauh" aria-label="Perkecil"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button type="button" id="dekat" aria-label="Perbesar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+    </div>
+  </section>
+
+  <aside aria-labelledby="judulDaftar">
+    <h2 id="judulDaftar">Siapa lagi ngapain</h2>
+    <p id="ringkas"></p>
+    <section id="acc" aria-labelledby="judulAcc">
+      <button type="button" id="keBos" aria-pressed="false"><i aria-hidden="true">Re</i><span><b id="judulAcc">Meja <span data-bos>Restu</span></b><span id="ringkasAcc" role="status"></span></span></button>
+      <ul id="daftarAcc"></ul>
+      <button type="button" id="hasil" hidden><b></b><span></span></button>
+      <button type="button" id="notif" hidden></button>
+    </section>
+    <ul id="daftar"></ul>
+    <p id="kosongTxt" hidden>Kantornya kosong. Mulai satu sesi Claude, nanti agennya datang.</p>
+    <p class="kabar" id="kabar" role="status"></p>
+    <label id="labelKosong"><input type="checkbox" id="kosong"> Lihat kantor saat belum ada sesi</label>
+    <p class="catatan" id="catatan">Ini simulasi. Tugas, file, menit dan token di halaman ini contoh.</p>
+  </aside>
+</main>
+<!--PENGATURAN-->
+<script type="module">/*JS*/</script>
+</body>
+</html>

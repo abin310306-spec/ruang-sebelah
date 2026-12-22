@@ -1,0 +1,8 @@
+{
+  "description": "Memberi tahu kantor saat Claude Code menunggu izin. Hanya dikirim ke laptop sendiri dan tidak pernah menyetujui apa pun.",
+  "hooks": {
+    "Notification": [
+      { "matcher": "permission_prompt", "hooks": [{ "type": "http", "url": "http://127.0.0.1:4321/izin", "timeout": 3 }] }
+    ]
+  }
+}

@@ -1,0 +1,179 @@
+import { AGEN, BOS, JUDUL, LAPORAN, NASKAH, STATUS, rinciContoh } from './data.js';
+import { gambarKartu, jam } from './kartu.js';
+import { mulaiKantor } from './kantor.js';
+
+const $ = s => document.querySelector(s);
+const kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const agen = AGEN.map(a => ({ ...a, ...rinciContoh(a), jejak: [...a.jejak] }));
+let pilihId = null, kosong = false, jeda = kurangiGerak, langkah = 0, kantor = null;
+const cari = id => agen.find(a => a.id === id);
+
+// ---------- Daftar: dibuat sekali, lalu isinya diperbarui, supaya fokus keyboard tidak hilang ----------
+const baris = {};
+$('#judul').textContent = JUDUL; $('#keBos i').textContent = BOS.inisial;
+for (const e of document.querySelectorAll('[data-bos]')) e.textContent = BOS.nama;
+for (const a of [...agen].sort((x, y) => !!y.asisten - !!x.asisten)) { // Jarvis paling atas
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button" aria-pressed="false"><span class="nama"></span><span class="st"></span><span class="tugas"></span></button>`;
+  const b = li.firstChild;
+  b.querySelector('.nama').textContent = a.nama;
+  b.addEventListener('click', () => pilih(pilihId === a.id ? null : a.id));
+  $('#daftar').append(li);
+  baris[a.id] = b;
+}
+
+// ---------- Meja Restu: semua yang butuh keputusanmu ----------
+const DI_LAPTOP = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+// data asli hanya di laptop sendiri atau lewat Tailscale; di alamat lain halaman ini selalu simulasi
+const LANGSUNG = (DI_LAPTOP || location.hostname.endsWith(".ts.net")) && !new URLSearchParams(location.search).has("simulasi");
+const antrean = () => (kosong ? [] : agen.filter(a => a.status === 'nunggu'));
+let kunciAcc = null;
+function gambarAcc() {
+  const q = antrean();
+  $('#keBos').setAttribute('aria-pressed', String(pilihId === BOS.id));
+  document.title = (q.length ? `(${q.length}) ` : '') + JUDUL;
+  const kunci = q.map(a => a.id + a.jenis + a.tanya).join('|');
+  if (kunci === kunciAcc) return;
+  kunciAcc = kunci;
+  $('#acc').classList.toggle('ada', q.length > 0);
+  $('#ringkasAcc').textContent = q.length ? `${q.length} nunggu keputusan kamu` : 'Belum ada yang minta acc';
+  $('#daftarAcc').replaceChildren(...q.map(a => {
+    const li = document.createElement('li'), tulis = (kelas, teks) => { const p = document.createElement('p'); p.className = kelas; p.textContent = teks; li.append(p); };
+    tulis('siapa', `${a.nama} ${a.jenis === 'izin' ? 'minta izin' : 'nanya'}`); tulis('isi', a.tanya || a.tugas);
+    if (LANGSUNG) tulis('petunjuk', 'Jawab di aplikasi Claude.');
+    else {
+      const d = document.createElement('div');
+      for (const [teks, kelas] of [['Acc', 'acc'], ['Tolak', 'tolak']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = kelas; b.textContent = teks;
+        b.setAttribute('aria-label', `${teks} permintaan ${a.nama}`); b.addEventListener('click', () => putuskan(a, kelas === 'acc')); d.append(b);
+      }
+      li.append(d);
+    }
+    return li;
+  }));
+}
+// Tombol acc hanya ada di simulasi. Di data asli, izin tetap diputuskan di aplikasi Claude:
+// halaman lokal yang bisa menyetujui izin juga bisa dipakai program lain untuk menyetujui dirinya sendiri.
+function putuskan(a, ya) {
+  Object.assign(a, ya ? { status: 'kerja', tugas: `Lanjut, sudah di-acc: ${a.tanya}` } : { status: 'diam', tugas: `Ditolak: ${a.tanya}` });
+  $('#kabar').textContent = `Barusan: kamu ${ya ? 'acc' : 'tolak'} permintaan ${a.nama}.`;
+  gambar(); kantor?.perbarui(); $('#keBos').focus({ preventScroll: true });
+}
+
+// Notifikasi sistem, supaya tetap kelihatan walau tab ini sedang di belakang
+const bisaNotif = LANGSUNG && DI_LAPTOP && 'Notification' in window;
+function gambarNotif() {
+  const b = $('#notif'), izin = bisaNotif ? Notification.permission : 'granted';
+  b.hidden = izin === 'granted'; b.disabled = izin === 'denied';
+  b.textContent = izin === 'denied' ? 'Notifikasi diblokir di peramban ini' : 'Nyalakan notifikasi';
+}
+function panggil(a) {
+  if (!bisaNotif || Notification.permission !== 'granted') return;
+  const n = new Notification(`${BOS.nama}: ${a.nama} ${a.jenis === 'izin' ? 'minta izin' : 'nanya'}`, { body: a.tanya || a.tugas, tag: 'restu-' + a.id });
+  n.onclick = () => { window.focus(); pilih(BOS.id); n.close(); };
+}
+
+// ---------- Restu melaporkan hasil: apa yang jadi, di mana ----------
+let laporan = [];
+const judulHasil = l => (l.file.length ? l.file[0].nama + (l.jumlahFile > 1 ? ` dan ${l.jumlahFile - 1} file lain` : '') : l.ringkas.length > 46 ? l.ringkas.slice(0, 45).trimEnd() + '…' : l.ringkas);
+function aturLaporan(baru, umumkan) {
+  const l = baru[0], adaBaru = l && l.waktu !== laporan[0]?.waktu;
+  laporan = baru;
+  $('#hasil').hidden = !l; if (!l) return;
+  $('#hasil b').textContent = `Hasil terbaru: ${judulHasil(l)}`; $('#hasil span').textContent = `${l.file[0]?.folder ?? 'Proyek ' + l.proyek}, jam ${jam(l.waktu)}`;
+  if (!adaBaru || !umumkan) return;
+  kantor?.umumkan(`Udah jadi: ${judulHasil(l)}`); $('#kabar').textContent = `${BOS.nama}: ${l.ringkas}`;
+  if (bisaNotif && Notification.permission === 'granted') { const n = new Notification(`${BOS.nama}: ${judulHasil(l)} udah jadi`, { body: `${l.ringkas}\n${l.file[0]?.folder ?? ''}`, tag: 'restu-hasil' }); n.onclick = () => { window.focus(); pilih(BOS.id); n.close(); }; }
+}
+
+function gambar() {
+  gambarAcc();
+  const n = s => agen.filter(a => a.status === s).length;
+  $('#daftar').hidden = kosong;
+  $('#kosongTxt').hidden = !kosong; $('#kabar').hidden = kosong;
+  $('#ringkas').innerHTML = kosong ? 'Belum ada agen yang jalan.'
+    : `${n('kerja')} kerja, ${n('selesai')} selesai, ${n('diam')} diam${n('nunggu') ? `, <b>${n('nunggu')} nunggu kamu</b>` : ''}`;
+  for (const a of agen) {
+    const b = baris[a.id], st = b.querySelector('.st');
+    b.setAttribute('aria-pressed', String(a.id === pilihId));
+    st.className = 'st ' + a.status; st.textContent = STATUS[a.status];
+    b.querySelector('.tugas').textContent = a.tugas;
+  }
+  kartu();
+}
+function kartu() {
+  gambarKartu({ id: kosong ? null : pilihId, agen, laporan, lagi: kantor?.lagi(pilihId) ?? '', tutup: () => { const id = pilihId; pilih(null); (baris[id] ?? $('#keBos')).focus({ preventScroll: true }); } });
+}
+setInterval(() => { if (pilihId && !jeda) kartu(); }, 1000); // lama kerja dan kegiatan ikut berjalan
+
+function pilih(id) { pilihId = id; gambar(); kantor?.ikuti(id); }
+
+const KABAR = { kerja: 'mulai kerja', nunggu: `lapor ke ${BOS.nama}`, selesai: 'selesai', diam: 'istirahat' };
+const kabarkan = a => { $('#kabar').textContent = `Barusan: ${a.nama} ${KABAR[a.status]}.`; };
+function aturKosong(v) { if (v === kosong) return; kosong = v; if (v) pilih(null); gambar(); kantor?.kosongkan(v); }
+
+// ---------- Simulasi: naskah contoh yang berulang, dipakai kalau halaman dibuka tanpa server ----------
+function maju() {
+  if (jeda || kosong || document.hidden) return;
+  const n = NASKAH[langkah++ % NASKAH.length];
+  const a = cari(n.id), ganti = a.status !== n.status;
+  Object.assign(a, { jenis: null }, n, { mulai: Date.now(), berjalan: n.status === 'kerja' });
+  if (ganti) {
+    if (a.riwayat[0] && !a.riwayat[0].selesai) a.riwayat[0].selesai = Date.now();
+    if (n.status === 'kerja') a.riwayat = [{ teks: n.tugas, oleh: a.id, mulai: Date.now(), selesai: null, gagal: false }, ...a.riwayat].slice(0, 6);
+    if (n.status === 'selesai') aturLaporan([{ ...LAPORAN[0], waktu: Date.now(), mulai: Date.now() - 9 * 60e3, ringkas: `${n.tugas}.`, langkah: a.riwayat.length * 3, gagal: 0, file: a.file ? [{ ...a.file, kali: 1, baris: 0, oleh: a.id }] : [], jumlahFile: a.file ? 1 : 0 }, ...laporan].slice(0, 4), true);
+    const j = cari('jarvis'), utama = agen.findLast(x => !x.asisten && x.status === 'kerja'); if (utama) j.tugas = `Bareng ${utama.nama}: ${utama.tugas}`;
+  }
+  for (const a of agen) {
+    a.jejak.push(a.status); if (a.jejak.length > 24) a.jejak.shift();
+    if (a.status === 'kerja') { a.menit++; a.token++; }
+  }
+  if (ganti) kabarkan(a); gambar(); kantor?.perbarui();
+}
+
+// ---------- Data asli: dikirim server lokal setiap ada perubahan ----------
+let tertahan = null, sudahAda = false;
+function terapkan(d) {
+  if (jeda && sudahAda && !d.orang.some(o => o.status === 'nunggu' && cari(o.id).status !== 'nunggu')) { tertahan = d; return; }
+  for (const o of d.orang) {
+    const a = cari(o.id), ganti = a.status !== o.status, baru = o.status === 'nunggu' && (ganti || a.tanya !== o.tanya);
+    Object.assign(a, o); if (ganti && sudahAda) kabarkan(a); if (baru && sudahAda) panggil(a);
+  }
+  aturLaporan(d.laporan ?? [], sudahAda);
+  sudahAda = true; aturKosong(!d.adaSesi); gambar(); kantor?.perbarui();
+}
+function sambungkan() {
+  $('#labelKosong').hidden = true;
+  const catatan = t => { $('#catatan').textContent = t; };
+  catatan('Menyambung ke server lokal...');
+  const s = new EventSource('/aliran');
+  s.onmessage = e => { terapkan(JSON.parse(e.data)); catatan('Data asli dari sesi Claude di laptop ini. Tiap orang mewakili satu jenis kerjaan. Main dan ngobrolnya cuma hiasan.'); };
+  s.onerror = () => catatan('Sambungan ke server lokal putus. Yang terlihat data terakhir. Buka lagi dengan /ruang-sebelah:buka');
+}
+if (LANGSUNG) for (const a of agen) Object.assign(a, { status: 'diam', tugas: 'Membaca sesi...', tool: 'Belum ada', menit: 0, token: 0, langkah: 0, riwayat: [], file: null, proyek: null, mulai: null, jejak: a.jejak.map(() => 'diam') });
+
+function aturJeda(v) {
+  jeda = v;
+  $('#jeda').setAttribute('aria-pressed', String(v));
+  $('#jeda').textContent = v ? 'Lanjutkan' : 'Jeda';
+  kantor?.jeda(v);
+  if (!v && tertahan) { const d = tertahan; tertahan = null; terapkan(d); }
+}
+for (const t of ['#keBos', '#hasil']) $(t).addEventListener('click', () => pilih(pilihId === BOS.id ? null : BOS.id));
+$('#notif').addEventListener('click', async () => { await Notification.requestPermission(); gambarNotif(); });
+gambarNotif();
+$('#jeda').addEventListener('click', () => aturJeda(!jeda));
+$('#kosong').addEventListener('change', e => aturKosong(e.target.checked));
+$('#cobaLagi').addEventListener('click', () => location.reload());
+addEventListener('keydown', e => { if (e.key === 'Escape' && pilihId) pilih(null); });
+gambar();
+
+try {
+  kantor = mulaiKantor({ agen, bos: BOS, pilih, kurangiGerak });
+  aturJeda(jeda);
+} catch (e) {
+  console.warn('3D gagal dimuat:', e);
+  $('#gagal').hidden = false;
+}
+$('#muat').hidden = true;
+if (LANGSUNG) sambungkan(); else { aturLaporan(LAPORAN, false); gambar(); setInterval(maju, 6000); }
