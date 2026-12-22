@@ -2,7 +2,7 @@
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { basename } from 'node:path';
-import { MENUNGGU, fileDari, kalimat, pembuka, pertanyaanAkhir, pisahAlamat, siapa, tautanFile } from './peran.js';
+import { MENUNGGU, fileDari, kalimat, pembimbing, pembuka, pertanyaanAkhir, pisahAlamat, potong, siapa, tautanFile } from './peran.js';
 
 export const ORANG = ['karya', 'arsi', 'rupa', 'lana', 'titi', 'sastra'];
 const besar = id => id[0].toUpperCase() + id.slice(1);
@@ -10,6 +10,8 @@ const MENIT = 60e3;
 const MASIH_KERJA = 1.5 * MENIT;  // orang tetap di meja sebentar setelah tool terakhirnya, supaya tidak mondar-mandir
 const MASIH_HANGAT = 30 * MENIT;  // setelah ini yang selesai kembali diam
 const LANGKAH = 5 * MENIT, JUMLAH_LANGKAH = 24; // jejak dua jam terakhir
+const MAGANG_HILANG = 15 * MENIT; // subagen yang berhenti tanpa pamit dianggap pulang
+const OBROLAN = 3 * 60 * MENIT;    // obrolan yang ditampilkan
 const POTONGAN = 4 * 1024 * 1024;
 
 export class Pembaca {
@@ -28,16 +30,22 @@ export class Pembaca {
     const semua = await readdir(this.folder, { recursive: true }).catch(() => []);
     await Promise.all(semua.filter(f => f.endsWith('.jsonl')).map(async f => {
       const jalur = join(this.folder, f);
-      if (this.file.has(jalur)) return;
+      const ada = this.file.get(jalur);
+      if (ada) { if (ada.magang && !ada.magang.usai) await this.bacaMeta(jalur, ada); return; }
       const s = await stat(jalur).catch(() => null);
       if (!s || s.mtimeMs < batas) return;
-      let sub = null;
-      if (/[\\/]subagents[\\/]/.test(jalur)) {
-        const meta = await readFile(jalur.replace(/\.jsonl$/, '.meta.json'), 'utf8').then(JSON.parse).catch(() => ({}));
-        sub = meta.agentType || 'subagen';
-      }
-      this.file.set(jalur, { posisi: 0, sisa: Buffer.alloc(0), sub });
+      const isi = { posisi: 0, sisa: Buffer.alloc(0), sub: null, magang: null };
+      if (/[\\/]subagents[\\/]/.test(jalur)) { isi.magang = { id: basename(jalur, '.jsonl'), mulai: 0, terakhir: 0, usai: 0 }; await this.bacaMeta(jalur, isi); }
+      this.file.set(jalur, isi);
     }));
+  }
+
+  // Keterangan subagen: jenisnya, tugas yang dititipkan, dan sudah selesai atau belum
+  async bacaMeta(jalur, f) {
+    const d = await readFile(jalur.replace(/\.jsonl$/, '.meta.json'), 'utf8').then(JSON.parse).catch(() => null);
+    f.sub = d?.agentType || f.sub || 'subagen';
+    f.magang.jenis = f.sub.split(':').at(-1); f.magang.mentor = pembimbing(f.sub); f.magang.tugas = potong(d?.description) || f.magang.tugas || 'Bantu-bantu';
+    if (d?.finished === true && f.magang.terakhir) f.magang.usai ||= f.magang.terakhir;
   }
 
   // Hanya membaca bagian yang baru ditambahkan sejak terakhir. Baris yang belum utuh disimpan dulu.
@@ -58,7 +66,7 @@ export class Pembaca {
           f.posisi += bytesRead;
           const isi = Buffer.concat([f.sisa, buf.subarray(0, bytesRead)]), akhir = isi.lastIndexOf(10);
           f.sisa = Buffer.from(isi.subarray(akhir + 1));
-          if (akhir >= 0) for (const baris of isi.toString('utf8', 0, akhir).split('\n')) berubah = this.olah(baris, f.sub) || berubah;
+          if (akhir >= 0) for (const baris of isi.toString('utf8', 0, akhir).split('\n')) berubah = this.olah(baris, f.sub, f.magang) || berubah;
         }
       } catch { continue; } finally { await h.close(); }
     }
@@ -80,7 +88,7 @@ export class Pembaca {
     return hasil;
   }
 
-  olah(baris, sub) {
+  olah(baris, sub, magang = null) {
     if (!/"type":\s*"(assistant|user|call-started)"/.test(baris)) return false;
     let o; try { o = JSON.parse(baris); } catch { return false; }
     if (o.type === 'call-started') { const k = this.kerja.get(o.toolUseId); if (k) k.dimulai = Date.parse(o.timestamp); return !!k; }
@@ -89,6 +97,7 @@ export class Pembaca {
     const isi = o.message.content, blok = Array.isArray(isi) ? isi : [];
     const s = this.sesi.get(o.sessionId) ?? { tanya: null, sejak: 0, terakhir: 0, giliran: 0, usai: 0, laporan: new Map() };
     this.sesi.set(o.sessionId, s); s.terakhir = Math.max(s.terakhir, waktu);
+    if (magang) { magang.mulai ||= waktu; magang.terakhir = waktu; magang.usai = o.type === 'assistant' && o.message.stop_reason === 'end_turn' ? waktu : 0; }
     if (o.cwd) s.cwd = o.cwd;
     if (o.cwd) s.proyek = basename(o.cwd.replaceAll('\\', '/'));
 
@@ -100,7 +109,7 @@ export class Pembaca {
     }
     let pelaku = null;
     for (const b of blok) if (b.type === 'tool_use' && !this.kerja.has(b.id)) {
-      const k = { id: siapa(b.name, b.input, sub ?? ''), tool: b.name.replace(/^mcp__.*__/, ''), teks: kalimat(b.name, b.input), mulai: waktu, selesai: null, nunggu: MENUNGGU.has(b.name), sesi: o.sessionId, sub: !!sub, file: fileDari(b.name, b.input), proyek: s.proyek };
+      const k = { id: siapa(b.name, b.input, sub ?? ''), tool: b.name.replace(/^mcp__.*__/, ''), teks: kalimat(b.name, b.input), mulai: waktu, selesai: null, nunggu: MENUNGGU.has(b.name), sesi: o.sessionId, sub: !!sub, magang: magang?.id, file: fileDari(b.name, b.input), proyek: s.proyek };
       this.kerja.set(b.id, k); pelaku = k.id;
     }
     if (!sub && o.message.stop_reason === 'end_turn') {
@@ -160,7 +169,33 @@ export class Pembaca {
 
       return rinci(o, punya);
     });
-    return { orang: [this.jarvis(kini, semua, tanya, ditahan, rinci), ...orang], laporan: this.laporan(kini), adaSesi: this.file.size > 0 };
+    const laporan = this.laporan(kini);
+    return { orang: [this.jarvis(kini, semua, tanya, ditahan, rinci), ...orang], magang: this.magang(kini, semua), obrolan: this.obrolan(kini, semua, ditahan, laporan), laporan, adaSesi: this.file.size > 0 };
+  }
+
+  // Subagen yang benar-benar sedang jalan: masing-masing satu anak magang di samping pembimbingnya
+  magang(kini, semua) {
+    return [...this.file.values()].map(f => f.magang).filter(m => m?.mulai && !m.usai && kini - m.terakhir < MAGANG_HILANG).sort((a, b) => a.mulai - b.mulai).slice(0, 4).map(m => {
+      const punya = semua.filter(k => k.magang === m.id), akhir = punya.at(-1);
+      return { id: m.id, jenis: m.jenis, mentor: m.mentor, status: 'kerja', tugas: m.tugas, mulai: m.mulai, berjalan: true, proyek: akhir?.proyek ?? null, langkah: punya.length, gagal: punya.filter(k => k.gagal).length,
+        riwayat: punya.slice(-6).reverse().map(k => ({ teks: k.teks, oleh: k.id, mulai: k.mulai, selesai: k.selesai, gagal: !!k.gagal })) };
+    });
+  }
+
+  // Obrolan kantor: ringkasan dari langkah yang tercatat, ditulis ulang sebagai siapa bilang apa ke siapa
+  obrolan(kini, semua, ditahan, laporan) {
+    const hasil = [], tulis = (waktu, dari, ke, teks, jenis = 'biasa') => { if (waktu && kini - waktu < OBROLAN) hasil.push({ waktu, dari, ke, teks: potong(teks, 120), jenis }); };
+    const terakhir = new Map();
+    for (const k of semua.filter(k => !k.sub && k.tool !== 'Agent').sort((a, b) => a.mulai - b.mulai)) {
+      if (terakhir.get(k.sesi) !== k.id) tulis(k.mulai, 'jarvis', k.id, k.teks); // hanya saat kerjaannya pindah orang
+      terakhir.set(k.sesi, k.id);
+      if (k.nunggu) tulis(k.mulai, k.id, 'restu', k.teks, 'tanya');
+    }
+    for (const k of semua) if (k.gagal) tulis(k.selesai, k.id, 'jarvis', `Gagal: ${k.teks}`, 'gagal');
+    for (const { magang: m } of this.file.values()) if (m?.mulai) { tulis(m.mulai, 'jarvis', m.mentor, `Titip anak magang: ${m.tugas}`, 'magang'); if (m.usai) tulis(m.usai, m.mentor, 'jarvis', `Anak magang beres: ${m.tugas}`, 'magang'); }
+    for (const d of ditahan) tulis(d.sejak, d.id, 'restu', `Minta izin: ${d.teks}`, 'tanya');
+    for (const l of laporan) tulis(l.waktu, 'jarvis', 'restu', l.ringkas, 'hasil');
+    return hasil.sort((a, b) => b.waktu - a.waktu).slice(0, 12);
   }
 
   // Jarvis = sesi utama yang membagi tugas ke yang lain. Pertanyaan di akhir jawaban datang dari dia.

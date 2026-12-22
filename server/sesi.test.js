@@ -125,3 +125,31 @@ test('berkas sesi yang tidak bisa dibuka tidak menghentikan yang lain', async ()
   await mkdir(join(folder, 'proyek', 'rusak.jsonl')); // folder bernama .jsonl: stat berhasil, membacanya gagal
   p.file.clear(); await p.cariFile(); await p.bacaBaru().catch(() => assert.fail('pembacaan berhenti'));
 });
+
+test('subagen yang jalan jadi anak magang, lalu pulang setelah selesai', async () => {
+  const { p, folder } = await siapkan(pakai('a', 'Agent', { description: 'Cek tombol', prompt: 'RAHASIA' }, -60));
+  const sub = join(folder, 'proyek', 's1', 'subagents'), jalur = join(sub, 'agent-x1.jsonl'), meta = join(sub, 'agent-x1.meta.json'); await mkdir(sub, { recursive: true });
+  await writeFile(meta, JSON.stringify({ agentType: 'tim:code-reviewer', description: 'Cek tombol', finished: false }));
+  await writeFile(jalur, baris({ type: 'user', timestamp: jam(-50), message: { content: 'RAHASIA' } }) + pakai('b', 'Read', { file_path: 'x.js' }, -40)); await p.cariFile(); await p.bacaBaru();
+  const k = p.keadaan(kini); assert.equal(k.magang.length, 1);
+  assert.deepEqual([k.magang[0].mentor, k.magang[0].jenis, k.magang[0].tugas, k.magang[0].riwayat[0].teks], ['titi', 'code-reviewer', 'Cek tombol', 'Membaca x.js']);
+  assert.equal(p.keadaan(kini + 16 * 60e3).magang.length, 0); // hilang tanpa kabar
+  assert.ok(k.obrolan.some(o => o.ke === 'titi' && /Titip anak magang: Cek tombol/.test(o.teks))); assert.doesNotMatch(JSON.stringify(k), /RAHASIA/);
+  await appendFile(jalur, bicara('Beres, isi rahasia.', -5)); await p.bacaBaru();
+  const s = p.keadaan(kini); assert.equal(s.magang.length, 0); assert.ok(s.obrolan.some(o => o.dari === 'titi' && /beres/.test(o.teks))); assert.doesNotMatch(JSON.stringify(s), /isi rahasia/);
+});
+
+test('subagen yang ditandai selesai di keterangannya juga pulang', async () => {
+  const { p, folder } = await siapkan(pakai('a', 'Edit', { file_path: 'x.js' }, -60));
+  const sub = join(folder, 'proyek', 's1', 'subagents'), meta = join(sub, 'agent-x2.meta.json'); await mkdir(sub, { recursive: true });
+  await writeFile(join(sub, 'agent-x2.jsonl'), pakai('b', 'Edit', { file_path: 'y.js' }, -40)); await p.cariFile(); await p.bacaBaru();
+  assert.equal(p.keadaan(kini).magang[0].mentor, 'karya');
+  await writeFile(meta, JSON.stringify({ agentType: 'general-purpose', description: 'Bikin y', finished: true })); await p.cariFile();
+  assert.equal(p.keadaan(kini).magang.length, 0);
+});
+
+test('obrolan hanya mencatat saat kerjaan pindah orang, dan langkah yang gagal', async () => {
+  const gagal = baris({ type: 'user', timestamp: jam(-28), message: { content: [{ type: 'tool_result', tool_use_id: 'c', is_error: true, content: 'RAHASIA' }] } });
+  const { p } = await siapkan(pakai('a', 'Edit', { file_path: 'a.js' }, -40) + pakai('b', 'Edit', { file_path: 'b.js' }, -35) + pakai('c', 'Grep', {}, -30) + gagal);
+  assert.deepEqual(p.keadaan(kini).obrolan.map(o => `${o.dari}>${o.ke} ${o.teks}`), ['lana>jarvis Gagal: Mencari di dalam proyek', 'jarvis>lana Mencari di dalam proyek', 'jarvis>karya Mengedit a.js']);
+});

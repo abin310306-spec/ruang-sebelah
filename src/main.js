@@ -1,5 +1,5 @@
-import { AGEN, BOS, JUDUL, KAMU, LAPORAN, NASKAH, STATUS, rinciContoh } from './data.js';
-import { gambarKartu, jam } from './kartu.js';
+import { AGEN, BOS, JUDUL, KAMU, LAPORAN, MAGANG, NASKAH, OBROLAN, STATUS, rinciContoh } from './data.js';
+import { gambarKartu, gambarObrolan, jam } from './kartu.js';
 import { mulaiKantor } from './kantor.js';
 
 const $ = s => document.querySelector(s);
@@ -86,10 +86,30 @@ function aturLaporan(baru, umumkan) {
   if (bisaNotif && Notification.permission === 'granted') { const n = new Notification(`${BOS.nama}: ${judulHasil(l)} udah jadi`, { body: `${l.ringkas}\n${l.file[0]?.folder ?? ''}`, tag: 'restu-hasil' }); n.onclick = () => { window.focus(); pilih(BOS.id); n.close(); }; }
 }
 
+// ---------- Anak magang (subagen yang sedang jalan) dan obrolan kantor ----------
+let magang = [], obrolan = [], kunciObrolan = '';
+const barisMagang = {};
+const sebut = id => (id === BOS.id ? BOS.nama : cari(id)?.nama ?? 'Magang');
+function aturMagang(baru) {
+  magang = baru.map(m => ({ langkah: 0, gagal: 0, riwayat: [], proyek: null, ...m, status: 'kerja', berjalan: true, nama: `Magang ${sebut(m.mentor)}`, peran: `Subagen ${m.jenis}, dibimbing ${sebut(m.mentor)}` }));
+  for (const id in barisMagang) if (!magang.some(m => m.id === id)) { barisMagang[id].remove(); delete barisMagang[id]; if (pilihId === id) pilih(null); }
+  for (const m of magang) if (!barisMagang[m.id]) {
+    const li = document.createElement('li'); li.innerHTML = '<button type="button" aria-pressed="false"><span class="nama"></span><span class="st kerja"></span><span class="tugas"></span></button>';
+    li.querySelector('.st').textContent = STATUS.kerja; li.querySelector('.nama').textContent = m.nama; li.querySelector('.tugas').textContent = m.tugas;
+    li.firstChild.addEventListener('click', () => pilih(pilihId === m.id ? null : m.id)); $('#daftarMagang').append(li); barisMagang[m.id] = li;
+  }
+  kantor?.magang(magang);
+}
+function aturObrolan(baru) {
+  obrolan = baru; const k = JSON.stringify(baru.slice(0, 8)); if (k === kunciObrolan) return; kunciObrolan = k;
+  gambarObrolan($('#daftarObrolan'), baru.slice(0, 8), sebut);
+}
+const bilang = (dari, ke, teks, jenis = 'biasa') => aturObrolan([{ waktu: Date.now(), dari, ke, teks, jenis }, ...obrolan].slice(0, 12));
+
 function gambar() {
   gambarAcc();
   const n = s => agen.filter(a => a.status === s).length;
-  $('#daftar').hidden = kosong;
+  $('#daftar').hidden = kosong; $('#magang').hidden = kosong || !magang.length; $('#obrolan').hidden = kosong || !obrolan.length;
   $('#kosongTxt').hidden = !kosong; $('#kabar').hidden = kosong;
   $('#ringkas').innerHTML = kosong ? 'Belum ada agen yang jalan.'
     : `${n('kerja')} kerja, ${n('selesai')} selesai, ${n('diam')} diam${n('nunggu') ? `, <b>${n('nunggu')} nunggu kamu</b>` : ''}`;
@@ -99,10 +119,11 @@ function gambar() {
     st.className = 'st ' + a.status; st.textContent = STATUS[a.status];
     b.querySelector('.tugas').textContent = a.tugas;
   }
+  for (const id in barisMagang) { barisMagang[id].firstChild.setAttribute('aria-pressed', String(id === pilihId)); barisMagang[id].querySelector('.tugas').textContent = magang.find(m => m.id === id).tugas; }
   kartu();
 }
 function kartu() {
-  gambarKartu({ id: kosong ? null : pilihId, agen, laporan, lagi: kantor?.lagi(pilihId) ?? '', tutup: () => { const id = pilihId; pilih(null); (baris[id] ?? $('#keBos')).focus({ preventScroll: true }); } });
+  gambarKartu({ id: kosong ? null : pilihId, agen: [...agen, ...magang], laporan, lagi: kantor?.lagi(pilihId) ?? '', tutup: () => { const id = pilihId; pilih(null); (baris[id] ?? barisMagang[id]?.firstChild ?? $('#keBos')).focus({ preventScroll: true }); } });
 }
 setInterval(() => { if (pilihId && !jeda) kartu(); }, 1000); // lama kerja dan kegiatan ikut berjalan
 
@@ -116,11 +137,17 @@ function aturKosong(v) { if (v === kosong) return; kosong = v; if (v) pilih(null
 function maju() {
   if (jeda || kosong || document.hidden) return;
   const n = NASKAH[langkah++ % NASKAH.length];
+  if (n.masuk || n.pulang) {
+    const m = n.masuk ?? magang.find(x => x.id === n.pulang); if (!m) return;
+    bilang(n.masuk ? 'jarvis' : m.mentor, n.masuk ? m.mentor : 'jarvis', `${n.masuk ? 'Titip anak magang' : 'Anak magang beres'}: ${m.tugas}`, 'magang');
+    aturMagang(n.masuk ? [...magang, { ...m, mulai: Date.now() }] : magang.filter(x => x !== m)); gambar(); return;
+  }
   const a = cari(n.id), ganti = a.status !== n.status;
   Object.assign(a, { jenis: null }, n, { mulai: Date.now(), berjalan: n.status === 'kerja' });
   if (ganti) {
     if (a.riwayat[0] && !a.riwayat[0].selesai) a.riwayat[0].selesai = Date.now();
     if (n.status === 'kerja') a.riwayat = [{ teks: n.tugas, oleh: a.id, mulai: Date.now(), selesai: null, gagal: false }, ...a.riwayat].slice(0, 6);
+    if (n.status === 'kerja') bilang('jarvis', a.id, n.tugas); else if (n.status === 'nunggu') bilang(a.id, BOS.id, `${n.jenis === 'izin' ? 'Minta izin: ' : ''}${n.tanya}`, 'tanya'); else if (n.status === 'selesai') bilang('jarvis', BOS.id, n.tugas, 'hasil');
     if (n.status === 'selesai') aturLaporan([{ ...LAPORAN[0], waktu: Date.now(), mulai: Date.now() - 9 * 60e3, ringkas: `${n.tugas}.`, langkah: a.riwayat.length * 3, gagal: 0, file: a.file ? [{ ...a.file, kali: 1, baris: 0, oleh: a.id }] : [], jumlahFile: a.file ? 1 : 0 }, ...laporan].slice(0, 4), true);
     const j = cari('jarvis'), utama = agen.findLast(x => !x.asisten && x.status === 'kerja'); if (utama) j.tugas = `Bareng ${utama.nama}: ${utama.tugas}`;
   }
@@ -140,6 +167,7 @@ function terapkan(d) {
     Object.assign(a, o); if (ganti && sudahAda) kabarkan(a); if (baru && sudahAda) panggil(a);
   }
   aturLaporan(d.laporan ?? [], sudahAda);
+  aturMagang(d.magang ?? []); aturObrolan(d.obrolan ?? []);
   sudahAda = true; aturKosong(!d.adaSesi); gambar(); kantor?.perbarui();
 }
 function sambungkan() {
@@ -210,4 +238,4 @@ try {
   $('#gagal').hidden = false; $('#jalan').hidden = true;
 }
 $('#muat').hidden = true;
-if (LANGSUNG) sambungkan(); else { aturLaporan(LAPORAN, false); gambar(); setInterval(maju, 6000); }
+if (LANGSUNG) sambungkan(); else { aturLaporan(LAPORAN, false); aturMagang(MAGANG); aturObrolan(OBROLAN); gambar(); setInterval(maju, 6000); }

@@ -47,6 +47,12 @@ const OBROLAN = [
   ['Kopinya habis lagi?', 'Bukan gua, sumpah.'], ['Abis ini pingpong?', 'Gas, kalah bikin kopi.'], ['Kucingnya tidur mulu.', 'Enak ya jadi dia.'],
   ['Bos lagi sibuk?', 'Jangan diganggu dulu.'], ['Kursi lu empuk?', 'Lumayan, muter terus.'], ['Trampolinnya kosong?', 'Habis gua ya.'],
 ];
+// Anak magang duduk di sisi kanan meja pembimbingnya, pakai bangku dan laptop sendiri
+const DUDUK_MAGANG = [0, 1, 2, 3, 4, 5].map(i => {
+  const x = MEJA_X[i % 3] + 0.84, atas = i < 3;
+  return atas ? { p: [x, -2.16], arah: 0, pose: 'ketik', duduk: 0.42, lewat: [[x, -2.95]], lorong: 'A' } : { p: [x, 0.11], arah: Math.PI, pose: 'ketik', duduk: 0.42, lewat: [[x, 1.25]], lorong: 'B' };
+});
+const PINTU = { p: [HUB, 4.25], arah: 0, pose: 'berdiri', duduk: 0, lewat: [], lorong: 'M' };
 const SAPA = ['lanjut ya.', 'gua titip ini.', 'giliran lu.', 'tolong ya.'];
 
 // Meja manajer di depan. Yang butuh acc antre di seberangnya, menghadap dia.
@@ -281,7 +287,9 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     tabung(0.03, 0.03, 0.36, GELAP, 0, 0.24, 0, kursi);
     for (let k = 0; k < 5; k++) { const kaki = grup(0, 0.06, 0, k * 1.257, kursi); kotak(0.04, 0.035, 0.27, GELAP, 0, 0, 0.13, kaki, 0.015); taruh(new THREE.SphereGeometry(0.032, 10, 8), GELAP, 0, -0.025, 0.26, kaki); }
     kotak(0.48, 0.08, 0.46, HIJAU, 0, 0.43, 0, kursi, 0.04); kotak(0.44, 0.48, 0.07, HIJAU, 0, 0.75, -0.25, kursi, 0.035); kotak(0.05, 0.3, 0.04, GELAP, 0, 0.52, -0.28, kursi, 0.015);
-    return { tempat: t, tekstur, layar, kursi, putar: 0 };
+    const laptop = tandai(grup(-0.84, 0.74, 0.08, 0, g)); laptop.visible = false; // lokal -x = kanan kalau dilihat dari kursi
+    kotak(0.36, 0.02, 0.25, '#8E8A82', 0, 0.01, 0, laptop, 0.008); const tutupLaptop = kotak(0.36, 0.24, 0.015, '#8E8A82', 0, 0.13, -0.15, laptop, 0.008); tutupLaptop.rotation.x = -0.25;
+    return { tempat: t, tekstur, layar, kursi, laptop, putar: 0 };
   });
 
   hidup.forEach(gabung); gabung(scene);
@@ -294,12 +302,19 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     const el = document.createElement('div'); el.className = 'pin';
     el.innerHTML = '<span><i></i><b></b></span>';
     el.querySelector('i').textContent = a.inisial; el.querySelector('i').style.background = a.pin ?? a.warna;
-    el.firstChild.addEventListener('click', () => { if (a !== kamu) pilih(a.id); });
+    el.firstChild.addEventListener('click', () => { if (a !== kamu) pilih(k.a.id); });
     pinWadah.append(el);
-    return { a, i, o, el, teks: el.querySelector('b'), tempat: null, status: null, jalur: null, u: 0, tunda: 0, tujuan: null, sampaiJam: 0, px: 0, py: 0 };
+    const k = { a, i, o, el, teks: el.querySelector('b'), tempat: null, status: null, jalur: null, u: 0, tunda: 0, tujuan: null, sampaiJam: 0, px: 0, py: 0 };
+    return k;
   };
   let waktu = 0, kosong = false;
   const daftarOrang = agen.map(buat), manajer = buat(bos, agen.length), diri = buat(kamu, agen.length + 1), semuaOrang = [...daftarOrang, manajer, diri];
+  // empat tempat anak magang, dipakai bergantian oleh subagen yang sedang jalan
+  const WARNA_MAGANG = [['#8FA9B8', '#2E2320', '#C98F65'], ['#C9A78A', '#6B4A32', '#EBC4A2'], ['#A3B58C', '#1F1B1A', '#8D5B3C'], ['#B79BB5', '#A8673A', '#E3B48F']];
+  const daftarMagang = WARNA_MAGANG.map(([warna, rambut, kulit], n) => {
+    const k = buat({ id: '', nama: 'Magang', inisial: 'Mg', warna, rambut, kulit, pin: '#6F695E', status: 'kerja' }, 20 + n); k.o.akar.scale.setScalar(0.88); k.o.akar.visible = false; k.el.hidden = true; k.kosong = true;
+    k.bangku = tandai(grup(0, 0, 0)); tabung(0.19, 0.19, 0.06, '#E0B04C', 0, 0.38, 0, k.bangku); tabung(0.13, 0.16, 0.36, KAYU_TUA, 0, 0.18, 0, k.bangku); gabung(k.bangku); k.bangku.visible = false; semuaOrang.push(k); return k;
+  });
   diri.o.akar.visible = false; diri.el.hidden = true; diri.el.classList.add('kamu'); diri.teks.textContent = kamu.nama;
   manajer.o.akar.position.set(BOS_X, 0, BOS_Z); manajer.o.akar.rotation.y = Math.PI / 2; manajer.o.langsung('tulis', 0.5);
   manajer.el.classList.add('bos');
@@ -408,6 +423,40 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
       k.el.classList.toggle('buka', k.a.id === dipilih);
       k.el.classList.toggle('pilih', k.a.id === dipilih && !nunggu);
     }
+    for (const k of daftarMagang) { const p = !k.kosong && k.a.id === dipilih; k.el.classList.toggle('buka', p); k.el.classList.toggle('pilih', p); }
+  }
+
+  // Subagen baru masuk lewat pintu depan; yang selesai pamit lalu keluar
+  function aturMagang(baru) {
+    for (const k of daftarMagang) if (!k.kosong && !k.pulang && !baru.some(m => m.id === k.a.id)) {
+      if (kurangiGerak) { k.kosong = true; k.tempat = null; continue; }
+      k.pulang = true; k.tujuan = PINTU; if (!diam) dariOrang(k, 'Beres, kak!', 'omong', 2.4);
+    }
+    for (const m of baru) {
+      let k = daftarMagang.find(x => !x.kosong && !x.pulang && x.a.id === m.id);
+      if (!k) {
+        k = daftarMagang.find(x => x.kosong); if (!k) continue; // semua bangku masih dipakai: masuk begitu ada yang pulang
+        const dipakai = daftarMagang.filter(x => !x.kosong && !x.pulang).map(x => x.meja), i = daftarOrang.findIndex(x => x.a.id === m.mentor);
+        k.meja = [i, 0, 1, 2, 3, 4, 5].find(n => meja[n] && !dipakai.includes(n)); k.kosong = k.pulang = false; k.baru = true;
+        k.a = { ...k.a, id: m.id }; k.o.akar.traverse(o => { o.userData.id = m.id; });
+        const t = DUDUK_MAGANG[k.meja]; if (kurangiGerak || !hidupkan) langsung(k, t); else { langsung(k, PINTU); k.tujuan = t; }
+      }
+      Object.assign(k.a, m); k.teks.textContent = m.nama;
+    }
+    hidupkan = true; pasangMagang(); perbarui();
+  }
+  let hidupkan = false; // muatan pertama langsung duduk, tidak ikut antre di pintu
+  function pasangMagang() {
+    for (const k of daftarMagang) {
+      const duduk = !k.kosong && !kosong && !k.pulang && sampai(k); k.o.akar.visible = !k.kosong && !kosong; k.el.hidden = !k.o.akar.visible;
+      k.bangku.visible = duduk; if (duduk) k.bangku.position.set(k.o.akar.position.x, 0, k.o.akar.position.z);
+      if (duduk && k.baru) { k.baru = false; if (!diam) dariOrang(k, 'Permisi, kak.', 'omong', 2.2); }
+    }
+    meja.forEach((m, i) => { m.laptop.visible = daftarMagang.some(k => k.bangku.visible && k.meja === i); });
+  }
+  function langkahMagang(t, dt) {
+    for (const k of daftarMagang) if (!k.kosong) { langkahOrang(k, t, dt); if (k.pulang && sampai(k)) { k.kosong = true; k.pulang = false; k.tempat = null; } }
+    pasangMagang();
   }
 
   // Manajer baru memanggilmu setelah ada yang benar-benar sampai di depan mejanya
@@ -576,7 +625,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     requestAnimationFrame(bingkai);
     const dt = Math.min((s - lalu) / 1000, 0.05); lalu = s;
     if (dt <= 0) return;
-    if (!diam) { waktu += dt; gerak.forEach(f => f(waktu, dt)); if (!kurangiGerak && !kosong) kehidupan(waktu, dt); daftarOrang.forEach(k => langkahOrang(k, waktu, dt)); langkahBos(waktu, dt); }
+    if (!diam) { waktu += dt; gerak.forEach(f => f(waktu, dt)); if (!kurangiGerak && !kosong) kehidupan(waktu, dt); daftarOrang.forEach(k => langkahOrang(k, waktu, dt)); langkahMagang(waktu, dt); langkahBos(waktu, dt); }
     langkahDiri(dt); langkahKamera(dt); renderer.render(scene, kamera); langkahPin(); if (!diam) langkahTulisan(dt);
   }
   perbarui();
@@ -587,8 +636,9 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     perbarui() { perbarui(); if (kurangiGerak) { daftarOrang.forEach(k => langkahOrang(k, waktu, 0.016)); langkahBos(waktu, 0.016); } },
     ikuti(id) { ikuti(id); langkahBos(waktu, 0.001); }, jalanJalan, sapa, arah(x, y, lari) { Object.assign(arah, { x, y, lari }); }, jeda(v) { diam = v; },
     umumkan(teks) { pengumuman = { teks, sampai: waktu + 14 }; if (kurangiGerak) langkahBos(waktu, 0.016); },
+    magang(baru) { aturMagang(baru); if (kurangiGerak) langkahMagang(waktu, 0.016); },
     // apa yang terlihat di kantor sekarang, untuk kartu detail
-    lagi(id) { const k = daftarOrang.find(x => x.a.id === id); if (!k) return ''; if (!sampai(k)) return 'Lagi jalan'; if (!nganggur(k)) return k.a.status === 'nunggu' ? `Di meja ${bos.nama}` : meja[k.i] ? 'Di mejanya' : `Di samping ${daftarOrang[DAMPING.indexOf(k.tempat)]?.a.nama ?? 'meja'}`; const l = BERDUA.has(k.tempat.kg) && kawan(k); return LAGI[k.tempat.kg] + (l ? ` sama ${l.a.nama}` : ''); },
-    kosongkan(v) { kosong = v; bola.visible = false; melayang.splice(0).forEach(m => m.el.remove()); pinWadah.hidden = v; semuaOrang.forEach(k => { if (k !== diri) k.o.akar.visible = !v; }); meja.forEach(m => m.layar.material.color.setScalar(v ? 0.16 : 1)); },
+    lagi(id) { const g = daftarMagang.find(x => !x.kosong && x.a.id === id); if (g) return sampai(g) ? `Duduk di meja ${daftarOrang[g.meja].a.nama}` : 'Baru datang'; const k = daftarOrang.find(x => x.a.id === id); if (!k) return ''; if (!sampai(k)) return 'Lagi jalan'; if (!nganggur(k)) return k.a.status === 'nunggu' ? `Di meja ${bos.nama}` : meja[k.i] ? 'Di mejanya' : `Di samping ${daftarOrang[DAMPING.indexOf(k.tempat)]?.a.nama ?? 'meja'}`; const l = BERDUA.has(k.tempat.kg) && kawan(k); return LAGI[k.tempat.kg] + (l ? ` sama ${l.a.nama}` : ''); },
+    kosongkan(v) { kosong = v; bola.visible = false; melayang.splice(0).forEach(m => m.el.remove()); pinWadah.hidden = v; semuaOrang.forEach(k => { if (k !== diri) k.o.akar.visible = !v; }); pasangMagang(); meja.forEach(m => m.layar.material.color.setScalar(v ? 0.16 : 1)); },
   };
 }

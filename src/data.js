@@ -27,12 +27,14 @@ export const NASKAH = [
   { id: 'lana', status: 'kerja', tugas: 'Cari gambar yang belum dipakai', tool: 'Glob' },
   { id: 'arsi', status: 'kerja', tugas: 'Bikin skema penyimpanan', tool: 'Write skema.md' },
   { id: 'rupa', status: 'selesai', tugas: 'Warna laporan sudah rapi', tool: 'Bash, render gambar' },
+  { masuk: { id: 'magang-1', jenis: 'code-reviewer', mentor: 'titi', tugas: 'Cek tombol keranjang', proyek: 'kafe (contoh)' } },
   { id: 'karya', status: 'nunggu', tugas: 'Perlu izin untuk menghapus file lama', jenis: 'izin', tanya: 'Boleh hapus file lama?', tool: 'Bash' },
   { id: 'titi', status: 'diam', tugas: 'Belum dapat tugas', tool: 'Belum ada' },
   { id: 'lana', status: 'selesai', tugas: 'Daftar gambar sudah jadi', tool: 'Glob' },
   { id: 'sastra', status: 'kerja', tugas: 'Tulis README proyek', tool: 'Write README.md' },
   { id: 'karya', status: 'kerja', tugas: 'Bikin halaman menu kafe', tool: 'Edit konsep.html' },
   { id: 'rupa', status: 'kerja', tugas: 'Rapikan warna laporan', tool: 'Bash, render gambar' },
+  { pulang: 'magang-1' },
   { id: 'arsi', status: 'nunggu', tugas: 'Perlu keputusan tempat simpan data', tanya: 'Simpan datanya di file CSV?', tool: 'Read' },
 ];
 
@@ -55,6 +57,14 @@ export const LAPORAN = [
     { nama: 'menu.html', folder: '~/contoh/kafe', jalur: '~/contoh/kafe/menu.html', aksi: 'ditulis', kali: 2, baris: 148, oleh: 'rupa' },
     { nama: 'menu.js', folder: '~/contoh/kafe/src', jalur: '~/contoh/kafe/src/menu.js', aksi: 'diubah', kali: 5, baris: 62, oleh: 'karya' },
     { nama: 'README.md', folder: '~/contoh/kafe', jalur: '~/contoh/kafe/README.md', aksi: 'ditulis', kali: 1, baris: 34, oleh: 'sastra' }] },
+];
+
+export const MAGANG = [{ id: 'magang-0', jenis: 'explore', mentor: 'karya', tugas: 'Cari komponen yang bisa dipakai ulang', mulai: lalu(3), langkah: 6, proyek: 'kafe (contoh)', riwayat: [{ teks: 'Membaca tombol.js', oleh: 'lana', mulai: lalu(0.4), selesai: null }, { teks: 'Mencari di dalam proyek', oleh: 'lana', mulai: lalu(2), selesai: lalu(1.9) }] }];
+export const OBROLAN = [
+  { waktu: lalu(2), dari: 'arsi', ke: 'restu', teks: 'Simpan datanya di file CSV?', jenis: 'tanya' },
+  { waktu: lalu(3), dari: 'jarvis', ke: 'karya', teks: 'Titip anak magang: Cari komponen yang bisa dipakai ulang', jenis: 'magang' },
+  { waktu: lalu(6), dari: 'jarvis', ke: 'restu', teks: 'Halaman menu sudah jadi dan rapi di layar HP.', jenis: 'hasil' },
+  { waktu: lalu(9), dari: 'jarvis', ke: 'rupa', teks: 'Rapikan warna laporan', jenis: 'biasa' },
 ];
 
 // Nama dan judul pilihan pemilik kantor. Server menyisipkannya ke halaman; tanpa server dipakai nama bawaan.

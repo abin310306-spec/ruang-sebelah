@@ -39,10 +39,12 @@ function isiAgen(a, agen, lagi) {
     }
     f.append(u);
   }
-  const j = buat('div', 'jejak'); j.setAttribute('aria-hidden', 'true'); j.append(...a.jejak.slice(-24).map(s => buat('span', s)));
-  f.append(buat('h4', '', 'Dua jam terakhir'), j);
+  if (a.jejak) {
+    const j = buat('div', 'jejak'); j.setAttribute('aria-hidden', 'true'); j.append(...a.jejak.slice(-24).map(s => buat('span', s)));
+    f.append(buat('h4', '', 'Dua jam terakhir'), j);
+  }
   const d = buat('dl');
-  for (const [k, v] of [['Hari ini', `${a.menit} menit aktif, ${a.langkah ?? 0} langkah${a.gagal ? `, ${a.gagal} gagal` : ''}`], ['Token', a.token ? `${a.token.toLocaleString('id')} ribu keluaran` : '0'], ['Proyek', a.proyek ?? 'Belum ada'], ['Di kantor', lagi]]) d.append(buat('dt', '', k), buat('dd', k === 'Di kantor' ? 'lagi' : '', v));
+  for (const [k, v] of [[a.mentor ? 'Sejauh ini' : 'Hari ini', `${a.mentor ? '' : `${a.menit} menit aktif, `}${a.langkah ?? 0} langkah${a.gagal ? `, ${a.gagal} gagal` : ''}`], ...(a.mentor ? [] : [['Token', a.token ? `${a.token.toLocaleString('id')} ribu keluaran` : '0']]), ['Proyek', a.proyek ?? 'Belum ada'], ['Di kantor', lagi]]) d.append(buat('dt', '', k), buat('dd', k === 'Di kantor' ? 'lagi' : '', v));
   f.append(d); return f;
 }
 function isiBos(laporan, agen) {
@@ -57,6 +59,14 @@ function isiBos(laporan, agen) {
     f.append(s);
   });
   return f;
+}
+
+// Obrolan kantor, terbaru di atas
+export function gambarObrolan(wadah, daftar, siapa) {
+  wadah.replaceChildren(...daftar.map(o => {
+    const li = buat('li', o.jenis), kepala = buat('p', 'kepala-obrol'); kepala.append(buat('b', '', siapa(o.dari)), ` ke ${siapa(o.ke)}`, buat('time', '', jam(o.waktu)));
+    li.append(kepala, buat('p', 'isi-obrol', o.teks)); return li;
+  }));
 }
 
 let kunci = null;

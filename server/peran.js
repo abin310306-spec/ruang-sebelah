@@ -10,7 +10,7 @@ const SUBAGEN = [
   [/verif|test|qa|review|critic|debug/i, 'titi'],
   [/writer|docs/i, 'sastra'],
 ];
-const potong = (s, n = 90) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+export const potong = (s, n = 90) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const namaFile = i => basename(String(i.file_path ?? i.notebook_path ?? i.path ?? '').replaceAll('\\', '/'));
 
 // File yang disentuh satu tool: hanya alamat dan jumlah baris yang ditulis, bukan isinya.
@@ -57,6 +57,9 @@ export function pembuka(teks) {
 }
 
 export const MENUNGGU = new Set(['AskUserQuestion', 'ExitPlanMode']);
+
+// Pembimbing satu subagen, ditebak dari jenisnya. Yang serba bisa ikut Karya.
+export const pembimbing = jenis => SUBAGEN.find(([pola]) => pola.test(jenis))?.[1] ?? 'karya';
 
 export function siapa(tool, input = {}, jenisSubagen = '') {
   for (const [pola, id] of SUBAGEN) if (pola.test(jenisSubagen)) return id;

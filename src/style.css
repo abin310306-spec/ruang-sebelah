@@ -128,13 +128,22 @@ aside h2{font-size:24px;line-height:1.15;padding:0 10px}
 #hasil b{display:block;font-weight:600;overflow-wrap:anywhere} #hasil span{color:var(--redup);font-size:14px;overflow-wrap:anywhere}
 #notif{width:100%;margin-top:4px;text-align:left;padding:0 10px}
 #notif:disabled{cursor:not-allowed;color:var(--redup);font-weight:400;font-size:14px}
-#daftar button{width:100%;padding:10px;text-align:left;display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-weight:400;border-radius:14px}
-#daftar button:hover{background:var(--latar)}
-#daftar button:active{transform:scale(.985)}
-#daftar button[aria-pressed=true]{background:var(--latar)}
-#daftar .nama{font:600 16px var(--teks)}
-#daftar .st{font-weight:600;font-size:14px;align-self:center}
-#daftar .tugas{grid-column:1/-1;color:var(--redup);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#daftar button,#daftarMagang button{width:100%;padding:10px;text-align:left;display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-weight:400;border-radius:14px}
+#daftar button:hover,#daftarMagang button:hover{background:var(--latar)}
+#daftar button:active,#daftarMagang button:active{transform:scale(.985)}
+#daftar button[aria-pressed=true],#daftarMagang button[aria-pressed=true]{background:var(--latar)}
+#daftar .nama,#daftarMagang .nama{font:600 16px var(--teks)}
+#daftar .st,#daftarMagang .st{font-weight:600;font-size:14px;align-self:center}
+#daftar .tugas,#daftarMagang .tugas{grid-column:1/-1;color:var(--redup);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#magang,#obrolan{flex:none;margin-top:14px}
+#magang h3,#obrolan h3{padding:0 10px 4px;font-size:18px}
+/* Obrolan: garis pemisah saja, tanpa kotak, supaya tidak bersaing dengan meja manajer di atas */
+#daftarObrolan li{padding:8px 0;margin:0 10px;border-top:1px solid var(--garis);font-size:15px}
+.kepala-obrol{display:flex;gap:4px;color:var(--redup);font-size:14px}
+.kepala-obrol b{color:var(--tinta);font-weight:600}
+.kepala-obrol time{margin-left:auto;font-variant-numeric:tabular-nums}
+.isi-obrol{overflow-wrap:anywhere}
+#daftarObrolan .gagal .isi-obrol{font-weight:600}
 /* Jejak: 24 potong waktu terakhir, tampil di kartu. Tinggi batang ikut status, jadi terbaca tanpa warna. */
 .jejak{display:flex;align-items:flex-end;gap:2px;height:16px;margin-top:6px}
 .jejak span{flex:1;border-radius:2px;background:var(--diam);height:3px;opacity:.45}
