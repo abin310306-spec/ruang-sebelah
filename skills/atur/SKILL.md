@@ -26,6 +26,9 @@ Permintaan pengguna: $ARGUMENTS
    | `titi` | mengecek hasil |
    | `sastra` | menulis dokumentasi |
    | `restu` | manajer, tempat minta izin dan lapor hasil |
+   | `kamu` | pengguna sendiri, saat jalan-jalan di kantor |
+
+   Anak magang (subagen) tidak punya nama sendiri; mereka ikut nama pembimbingnya.
 
 3. Simpan satu per satu. Judul paling panjang 24 huruf, nama 14 huruf. Tulis nilainya di antara kutip tunggal:
 

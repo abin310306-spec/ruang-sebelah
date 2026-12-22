@@ -1,6 +1,6 @@
 # Ruang Sebelah
 
-Kantor 3D di laptop sendiri yang nunjukin agen Claude Code kamu lagi ngapain. Yang kerja duduk di mejanya, yang butuh izin antre di meja manajer, yang nganggur main pingpong.
+Kantor 3D di laptop sendiri yang nunjukin agen Claude Code kamu lagi ngapain. Yang kerja duduk di mejanya, yang butuh izin antre di meja manajer, yang nganggur main pingpong. Kamu bisa masuk dan nyamperin mereka.
 
 *A local 3D office that shows your Claude Code agents at work. The interface is in Indonesian. [Jump to English](#english).*
 
@@ -34,9 +34,21 @@ Kantornya terbuka di peramban, di `http://127.0.0.1:4321`.
 
 Contoh: `/ruang-sebelah:atur karya jadi Budi, judulnya Kantor Budi`
 
+## Di dalam kantor
+
+![Kamu berjalan di dalam kantor dan menyapa agen](design/jalan.png)
+
+- **Jalan-jalan.** Klik "Jalan-jalan", lalu jalan pakai `W` `A` `S` `D` atau panah. `Shift` buat lari, `E` buat nyapa orang di dekatmu dan lihat kerjaannya, `Esc` buat keluar. Di HP pakai lingkaran geser.
+- **Anak magang.** Tiap subagen yang sedang jalan masuk sebagai anak magang dan duduk di samping pembimbingnya, paling banyak empat. Begitu selesai, dia pamit pulang.
+- **Obrolan kantor.** Siapa dititipi apa, apa yang beres, dan apa yang gagal, urut dari yang terbaru.
+- **Waduh.** Orang yang langkahnya gagal kaget sebentar, dan kartunya menyebut langkah yang mana.
+- **Siang dan malam.** Cahayanya ikut jam di komputermu. Tombol bulan membaliknya.
+
+![Kantor saat malam dengan lampu menyala](design/malam.png)
+
 ## Siapa ngerjain apa
 
-Tiap orang mewakili satu jenis kerjaan, bukan satu subagen. Pembagiannya ditebak dari alat dan nama file yang dipakai Claude.
+Tiap orang mewakili satu jenis kerjaan. Pembagiannya ditebak dari alat dan nama file yang dipakai Claude.
 
 | Nama bawaan | Kerjaan |
 |---|---|
@@ -48,6 +60,7 @@ Tiap orang mewakili satu jenis kerjaan, bukan satu subagen. Pembagiannya ditebak
 | Titi | Mengecek hasil |
 | Sastra | Menulis dokumentasi |
 | Restu | Manajer. Semua permintaan izin dan laporan hasil lewat dia |
+| Kamu | Kamu sendiri, saat jalan-jalan |
 
 Klik orangnya buat lihat tugas, file terakhir, dan langkah-langkahnya. Klik Restu buat lihat hasil jadinya ada di mana.
 
@@ -66,7 +79,9 @@ Server membaca catatan sesi Claude Code di `~/.claude/projects` dan tidak mengub
 ## Batasannya
 
 - File yang diubah lewat perintah terminal tidak tercatat, kecuali ditautkan di jawaban Claude.
-- Main dan ngobrol para agen cuma hiasan. Status yang benar ada di daftar sebelah kanan.
+- Isi "Obrolan kantor" ditulis ulang dari langkah yang tercatat, bukan percakapan asli antaragen.
+- Subagen yang berhenti tanpa catatan selesai baru dianggap pulang setelah 15 menit.
+- Main dan ngobrol para agen di ruangan cuma hiasan. Status yang benar ada di daftar sebelah kanan.
 - Sejauh ini baru dites di Windows 11. Kalau ada yang rusak di macOS atau Linux, kabari lewat Issues.
 
 ## Lihat dari HP (opsional)
@@ -95,7 +110,11 @@ Kantornya ada di `src/`, pembaca sesinya di `server/`. `npm run build` menggabun
 
 ## English
 
-Install with the two commands above, start a new Claude Code session, then run `/ruang-sebelah:buka` ("open"). Use `/ruang-sebelah:atur` to rename the office and its people, and `/ruang-sebelah:tutup` to stop the server. Everything runs on `127.0.0.1`; session logs are read locally, never modified and never uploaded. File contents, your messages and command output are not shown, but the first paragraph of Claude's final answer is. Tested on Windows 11 only so far.
+Install with the two commands above, start a new Claude Code session, then run `/ruang-sebelah:buka` ("open"). Click "Jalan-jalan" to walk in with WASD and press E next to someone to see their work. Running subagents show up as interns next to their mentor. Use `/ruang-sebelah:atur` to rename the office and its people, and `/ruang-sebelah:tutup` to stop the server. Everything runs on `127.0.0.1`; session logs are read locally, never modified and never uploaded. File contents, your messages and command output are not shown, but the first paragraph of Claude's final answer is. Tested on Windows 11 only so far.
+
+## Terinspirasi dari
+
+Ide jalan-jalan di kantor, subagen yang punya orang sendiri, dan cahaya yang ikut waktu datang dari [Agent Office](https://github.com/GENERAL009/Agent-Office) buatan GENERAL009. Kode dan modelnya ditulis sendiri.
 
 ## Lisensi
 

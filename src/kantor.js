@@ -644,6 +644,8 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, saatSuasan
     for (const k of semuaOrang) {
       k.o.kepala.getWorldPosition(bantu); bantu.y += 0.34; bantu.project(kamera);
       k.px = (bantu.x + 1) / 2 * w; k.py = (1 - bantu.y) / 2 * h;
+      // orangnya di luar layar: pinnya ikut hilang, tidak menumpuk di tepi. Panggilan manajer tetap kelihatan.
+      k.el.classList.toggle('luar', !(k === manajer && k.el.classList.contains('nunggu')) && (bantu.z > 1 || k.px < -20 || k.px > w + 20 || k.py < -20 || k.py > h + 40));
       // balon pertanyaan jangan sampai keluar layar
       const lebar = k.lebar ?? 36; k.px = Math.min(Math.max(k.px, 24), Math.max(24, w - lebar + 10));
       k.el.style.transform = `translate(${k.px.toFixed(1)}px,${k.py.toFixed(1)}px)`;
