@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 export const BERKAS = process.env.RUANG_ATUR || join(homedir(), '.ruang-sebelah.json');
-export const ORANG = ['jarvis', 'karya', 'arsi', 'rupa', 'lana', 'titi', 'sastra', 'restu'];
+export const ORANG = ['jarvis', 'karya', 'arsi', 'rupa', 'lana', 'titi', 'sastra', 'restu', 'kamu'];
 const rapikan = (s, n) => (typeof s === 'string' ? [...s.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, n).join('').trim() : '');
 
 export function saring(d) {

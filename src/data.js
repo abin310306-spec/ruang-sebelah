@@ -17,6 +17,9 @@ export const AGEN = [
 // Manajer: satu pintu untuk semua yang butuh keputusanmu. Dia tidak pernah memutuskan sendiri.
 export const BOS = { id: 'restu', nama: 'Restu', inisial: 'Re', peran: 'Manajer, pintu semua permintaan acc', warna: '#2B3242', jas: '#2B3242', dasi: '#8E2F3C', rambut: '#4A4644', kulit: '#C08A62' };
 
+// Kamu sendiri, saat jalan-jalan di dalam kantor
+export const KAMU = { id: 'kamu', nama: 'Kamu', inisial: 'Km', warna: '#A8446B', celana: '#8A7A62', rambut: '#1E1A19', kulit: '#C98F65' };
+
 // Naskah simulasi. Setelah langkah terakhir, keadaannya kembali sama seperti awal.
 export const NASKAH = [
   { id: 'titi', status: 'kerja', tugas: 'Tes halaman menu di layar HP', tool: 'Bash, jalankan tes' },
@@ -57,4 +60,4 @@ export const LAPORAN = [
 // Nama dan judul pilihan pemilik kantor. Server menyisipkannya ke halaman; tanpa server dipakai nama bawaan.
 const RUANG = globalThis.RUANG ?? {};
 export const JUDUL = RUANG.judul ?? 'Ruang Sebelah';
-for (const a of [...AGEN, BOS]) if (RUANG.nama?.[a.id]) { a.nama = RUANG.nama[a.id]; a.inisial = [...a.nama].slice(0, 2).join(''); }
+for (const a of [...AGEN, BOS, KAMU]) if (RUANG.nama?.[a.id]) { a.nama = RUANG.nama[a.id]; a.inisial = [...a.nama].slice(0, 2).join(''); }

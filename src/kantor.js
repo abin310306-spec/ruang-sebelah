@@ -2,14 +2,13 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { AYUN, LOMPAT, PUTARAN, buatOrang } from './orang.js';
 import { gabung } from './gabung.js';
+import { AYUNAN, BOS_X, BOS_Z, HUB, HUB_TIMUR, MASUK, MEJA_X, PINGPONG, TANAMAN, TENGAH, TRAMPOLIN, melangkah } from './denah.js';
 
 const { damp } = THREE.MathUtils;
 const $ = s => document.querySelector(s);
 
 // ---------- Denah ----------
 // Posisi agen = statusnya. Tiap tempat punya titik diam, titik samping (bila perlu) dan titik di lorong.
-const HUB = -2.9, HUB_TIMUR = 6.98; // dua lorong tegak: kiri dan kanan deretan meja
-const MEJA_X = [-0.7, 1.7, 4.1];
 const mejaKe = i => {
   const x = MEJA_X[i % 3], atas = i < 3;
   return atas
@@ -18,8 +17,7 @@ const mejaKe = i => {
 };
 // Tempat santai. Agen yang tidak punya tugas berkeliling di sini, jadi tidak pernah berdiri di satu titik terus.
 // Kegiatan ini cuma isi kantornya; status kerja yang asli tetap yang tertulis di daftar.
-const TENGAH = 2.5; // titik tengah lantai: kantor di kiri, playground di kanan
-const TRAMPOLIN = [8.7, 3.0], AYUNAN = [[10.3, 2.9], [11.2, 2.9]], TALI = 1.42, PINGPONG = [9.6, -2.1];
+const TALI = 1.42; // panjang tali ayunan
 const SANTAI = [
   ...[-5.75, -4.95, -4.15].map(x => ({ kg: 'sofa', p: [x, -3.42], arah: 0, pose: 'santai', duduk: 0.46, lewat: [[x, -2.55]], lorong: 'S', bobot: 0.5 })),
   ...[[-5.5, 1.4], [-5.4, 2.5]].map(([x, z]) => ({ kg: 'kopi', p: [x, z], arah: 1.2, pose: 'ngopi', duduk: 0, lewat: [[-4.6, z]], lorong: 'P', bobot: 1.1 })),
@@ -52,7 +50,6 @@ const OBROLAN = [
 const SAPA = ['lanjut ya.', 'gua titip ini.', 'giliran lu.', 'tolong ya.'];
 
 // Meja manajer di depan. Yang butuh acc antre di seberangnya, menghadap dia.
-const BOS_X = -1.55, BOS_Z = 2.9;
 const ANTRE = [
   ...[0.15, 0.85, 1.55].map(x => ({ p: [x, 2.9], arah: -Math.PI / 2, pose: 'lapor', duduk: 0, lewat: [[x, 1.25]], lorong: 'B' })),
   ...[0.15, 0.85, 1.55].map(x => ({ p: [x, 3.75], arah: -Math.PI / 2, pose: 'lapor', duduk: 0, lewat: [[2.2, 3.75], [2.2, 1.25]], lorong: 'B' })),
@@ -88,7 +85,7 @@ function jalur(dari, ke, posisi) {
   return kurva;
 }
 
-export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
+export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGerak }) {
   const acakDari = a => a[Math.floor(Math.random() * a.length)];
   const wadah = $('#panggung'), kanvas = $('#c');
   const renderer = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true });
@@ -176,7 +173,7 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
     const f = x * 3 + z;
     gerak.push(t => { tajuk.rotation.z = Math.sin(t * 0.8 + f) * 0.025; tajuk.rotation.x = Math.sin(t * 0.6 + f) * 0.02; });
   }
-  tanaman(-6.4, -0.6, 1.1); tanaman(6.3, -3.8, 1.35, HIJAU); tanaman(-2.7, -3.95, 0.9, KRIM); tanaman(6.3, 3.7, 1.15); tanaman(-2.2, 4.0, 0.8, HIJAU);
+  TANAMAN.forEach(([x, z, s], i) => tanaman(x, z, s, [undefined, HIJAU, KRIM, undefined, HIJAU][i]));
 
   // ---------- Ruang santai ----------
   tabung(1.95, 1.95, 0.03, '#D8C6A6', -4.95, 0.02, -2.0); tabung(1.7, 1.7, 0.035, '#E9DDC5', -4.95, 0.022, -2.0);
@@ -297,12 +294,13 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
     const el = document.createElement('div'); el.className = 'pin';
     el.innerHTML = '<span><i></i><b></b></span>';
     el.querySelector('i').textContent = a.inisial; el.querySelector('i').style.background = a.pin ?? a.warna;
-    el.firstChild.addEventListener('click', () => pilih(a.id));
+    el.firstChild.addEventListener('click', () => { if (a !== kamu) pilih(a.id); });
     pinWadah.append(el);
     return { a, i, o, el, teks: el.querySelector('b'), tempat: null, status: null, jalur: null, u: 0, tunda: 0, tujuan: null, sampaiJam: 0, px: 0, py: 0 };
   };
   let waktu = 0, kosong = false;
-  const daftarOrang = agen.map(buat), manajer = buat(bos, agen.length), semuaOrang = [...daftarOrang, manajer];
+  const daftarOrang = agen.map(buat), manajer = buat(bos, agen.length), diri = buat(kamu, agen.length + 1), semuaOrang = [...daftarOrang, manajer, diri];
+  diri.o.akar.visible = false; diri.el.hidden = true; diri.el.classList.add('kamu'); diri.teks.textContent = kamu.nama;
   manajer.o.akar.position.set(BOS_X, 0, BOS_Z); manajer.o.akar.rotation.y = Math.PI / 2; manajer.o.langsung('tulis', 0.5);
   manajer.el.classList.add('bos');
 
@@ -383,7 +381,7 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
       if (bagian !== bagianBola) { bagianBola = bagian; tulis('tok', bola.position.x, 1.35, bola.position.z, '', 0.6); }
     }
     const pelompat = daftarOrang.find(k => nganggur(k) && sampai(k) && k.tempat.kg === 'trampolin');
-    const tekan = pelompat ? Math.max(0, 1 - Math.abs(Math.sin(t * LOMPAT)) * 4) : 0;
+    const tekan = pelompat || (diDalam && loncat()) ? Math.max(0, 1 - Math.abs(Math.sin(t * LOMPAT)) * 4) : 0;
     kain.position.y = 0.31 - tekan * 0.12;
     if (tekan > 0.6 && !kain.kena && Math.random() < 0.6) tulis('boing', tx + 0.6, 0.6, tz + 0.4, '', 0.8); kain.kena = tekan > 0.6;
     dudukan.forEach((g, n) => { const ada = daftarOrang.some(k => nganggur(k) && sampai(k) && k.tempat.kg === 'ayunan' && k.tempat.n === n); g.kuat = damp(g.kuat ?? 0, ada ? 0.46 : 0.03, 1.6, dt); g.sudut = Math.sin(t * AYUN + n * 1.3) * g.kuat; g.rotation.x = -g.sudut; });
@@ -471,19 +469,51 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
     if (diMeja) m.tekstur.offset.y -= dt * 0.035 * (1 + Math.sin(t * 0.9 + k.i * 2));
   }
 
+  // ---------- Jalan-jalan: kamu masuk ke kantor, nyamperin orang, dan lihat kerjaannya ----------
+  const arah = { x: 0, y: 0, lari: false }; let diDalam = false, jamDiri = 0, lajuDiri = 0, terdekat = null;
+  const loncat = () => Math.hypot(diri.o.akar.position.x - TRAMPOLIN[0], diri.o.akar.position.z - TRAMPOLIN[1]) < 0.78;
+  function jalanJalan(v) {
+    diDalam = v; Object.assign(arah, { x: 0, y: 0, lari: false }); lajuDiri = 0; diri.o.akar.visible = v; diri.el.hidden = !v; terdekat = null; dekati(null);
+    if (v) { diri.o.akar.position.set(MASUK[0], 0, MASUK[1]); diri.o.akar.rotation.set(0, Math.PI, 0); diri.o.langsung('berdiri', 0); }
+    Object.assign(sasar, v ? { zoom: 0.21, ph: 1.08 } : { zoom: dipilih ? 0.42 : 1, ph: 0.95 });
+  }
+  function langkahDiri(dt) {
+    if (!diDalam) return;
+    const p = diri.o.akar.position, kuat = Math.min(1, Math.hypot(arah.x, arah.y)); jamDiri += dt;
+    lajuDiri = kurangiGerak ? kuat * 1.9 : damp(lajuDiri, kuat * (arah.lari ? 3.6 : 1.9), 9, dt);
+    if (kuat > 0.08) {
+      // maju = menjauhi kamera, jadi arah tombol selalu sesuai dengan yang terlihat
+      const s = Math.sin(kini.th), c = Math.cos(kini.th), dx = (arah.x * c - arah.y * s) / kuat, dz = (-arah.x * s - arah.y * c) / kuat;
+      [p.x, p.z] = melangkah(p.x, p.z, dx * lajuDiri * dt, dz * lajuDiri * dt);
+      diri.o.akar.rotation.y = arahDamp(diri.o.akar.rotation.y, Math.atan2(dx, dz), 12, dt);
+    }
+    const naik = loncat(), mantul = naik && !kurangiGerak && !diam;
+    p.y = damp(p.y, naik ? 0.32 + (mantul ? Math.abs(Math.sin(waktu * LOMPAT)) * 0.72 : 0) : 0, naik ? 22 : 9, dt);
+    diri.o.pose(mantul ? 'lompat' : kuat > 0.08 ? 'jalan' : 'berdiri', 0, lajuDiri); diri.o.gerak(mantul ? waktu : jamDiri, dt);
+    let k = null, jauh = 1.45;
+    if (!kosong) for (const x of semuaOrang) { if (x === diri || !x.o.akar.visible) continue; const d = Math.hypot(x.o.akar.position.x - p.x, x.o.akar.position.z - p.z); if (d < jauh) { jauh = d; k = x; } }
+    if (k !== terdekat) { terdekat = k; dekati(k?.a ?? null); }
+  }
+  function sapa() {
+    const k = terdekat; if (!k) return;
+    const a = k.a, pendek = s => (s.length > 70 ? s.slice(0, 69).trimEnd() + '…' : s), nunggu = daftarOrang.filter(x => x.a.status === 'nunggu').length;
+    if (!diam) dariOrang(k, k === manajer ? (nunggu ? `${nunggu} orang nunggu kamu, bos.` : 'Semua aman, bos.') : a.status === 'nunggu' ? pendek(`Nunggu kamu: ${a.tanya || a.tugas}`) : a.status === 'kerja' ? pendek(`Lagi ini: ${a.tugas}`) : 'Lagi santai, bos.', 'omong', 3.6);
+    pilih(a.id);
+  }
+
   // ---------- Kamera: semua input mengubah sasaran, kamera menyusul dengan halus ----------
   const PUSAT = new THREE.Vector3(TENGAH, 0.1, 0.2);
   let dasar = 36, dipilih = null, diam = false;
   const sasar = { th: 0.72, ph: 0.95, zoom: 1, pusat: PUSAT.clone() };
   const kini = { th: 0.25, ph: 0.8, zoom: 1.35, pusat: PUSAT.clone() };
-  const batasZoom = z => THREE.MathUtils.clamp(z, 0.26, 1.4);
+  const batasZoom = z => (diDalam ? THREE.MathUtils.clamp(z, 0.13, 0.5) : THREE.MathUtils.clamp(z, 0.26, 1.4));
   function ukur() {
     const w = wadah.clientWidth, h = wadah.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix();
     dasar = Math.max(44, 57 / kamera.aspect); // layar tinggi: mundur supaya seluruh lantai muat
   }
   new ResizeObserver(ukur).observe(wadah); ukur();
-  function ikuti(id) { dipilih = id; sasar.zoom = id ? 0.42 : 1; perbarui(); }
+  function ikuti(id) { dipilih = id; if (!diDalam) sasar.zoom = id ? 0.42 : 1; perbarui(); }
 
   const jari = new Map(); let geser = 0, jarak = 0;
   kanvas.addEventListener('pointerdown', e => { jari.set(e.pointerId, [e.clientX, e.clientY]); kanvas.setPointerCapture(e.pointerId); geser = 0; jarak = 0; });
@@ -504,20 +534,20 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
     if (kosong) return null;
     const r = kanvas.getBoundingClientRect(); tikus.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
     sinar.setFromCamera(tikus, kamera);
-    return sinar.intersectObjects(semuaOrang.map(k => k.o.akar), true)[0]?.object.userData.id ?? null;
+    return sinar.intersectObjects(semuaOrang.filter(k => k !== diri && k.o.akar.visible).map(k => k.o.akar), true)[0]?.object.userData.id ?? null;
   }
   $('#kiri').addEventListener('click', () => { sasar.th -= Math.PI / 4; });
   $('#kanan').addEventListener('click', () => { sasar.th += Math.PI / 4; });
   $('#dekat').addEventListener('click', () => { sasar.zoom = batasZoom(sasar.zoom * 0.75); });
   $('#jauh').addEventListener('click', () => { sasar.zoom = batasZoom(sasar.zoom / 0.75); });
-  $('#awal').addEventListener('click', () => { pilih(null); Object.assign(sasar, { th: sasar.th - Math.atan2(Math.sin(sasar.th - 0.72), Math.cos(sasar.th - 0.72)), ph: 0.95, zoom: 1 }); });
+  $('#awal').addEventListener('click', () => { if (diDalam) keluar(); pilih(null); Object.assign(sasar, { th: sasar.th - Math.atan2(Math.sin(sasar.th - 0.72), Math.cos(sasar.th - 0.72)), ph: 0.95, zoom: 1 }); });
 
   function langkahKamera(dt) {
     const k = dipilih && semuaOrang.find(x => x.a.id === dipilih);
-    if (k) sasar.pusat.set(k.o.akar.position.x, 0.7, k.o.akar.position.z); else sasar.pusat.copy(PUSAT);
+    if (diDalam) sasar.pusat.set(diri.o.akar.position.x, 0.75, diri.o.akar.position.z); else if (k) sasar.pusat.set(k.o.akar.position.x, 0.7, k.o.akar.position.z); else sasar.pusat.copy(PUSAT);
     const l = kurangiGerak ? 1e3 : 5;
     for (const s of ['th', 'ph', 'zoom']) kini[s] = damp(kini[s], sasar[s], l, dt);
-    kini.pusat.lerp(sasar.pusat, 1 - Math.exp(-(kurangiGerak ? 1e3 : 3.5) * dt));
+    kini.pusat.lerp(sasar.pusat, 1 - Math.exp(-(kurangiGerak ? 1e3 : diDalam ? 7 : 3.5) * dt));
     const r = dasar * kini.zoom;
     kamera.position.set(kini.pusat.x + r * Math.sin(kini.ph) * Math.sin(kini.th), kini.pusat.y + r * Math.cos(kini.ph), kini.pusat.z + r * Math.sin(kini.ph) * Math.cos(kini.th));
     kamera.lookAt(kini.pusat);
@@ -537,7 +567,7 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
       // balon pertanyaan jangan sampai keluar layar
       const lebar = k.lebar ?? 36; k.px = Math.min(Math.max(k.px, 24), Math.max(24, w - lebar + 10));
       k.el.style.transform = `translate(${k.px.toFixed(1)}px,${k.py.toFixed(1)}px)`;
-      k.el.style.zIndex = k.a.id === dipilih ? 9999 : k === manajer ? 9998 : Math.round(k.py);
+      k.el.style.zIndex = k.a.id === dipilih ? 9999 : k === diri ? 0 : k === manajer ? 9998 : Math.round(k.py);
     }
   }
 
@@ -547,7 +577,7 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
     const dt = Math.min((s - lalu) / 1000, 0.05); lalu = s;
     if (dt <= 0) return;
     if (!diam) { waktu += dt; gerak.forEach(f => f(waktu, dt)); if (!kurangiGerak && !kosong) kehidupan(waktu, dt); daftarOrang.forEach(k => langkahOrang(k, waktu, dt)); langkahBos(waktu, dt); }
-    langkahKamera(dt); renderer.render(scene, kamera); langkahPin(); if (!diam) langkahTulisan(dt);
+    langkahDiri(dt); langkahKamera(dt); renderer.render(scene, kamera); langkahPin(); if (!diam) langkahTulisan(dt);
   }
   perbarui();
   daftarOrang.forEach(k => langkahOrang(k, 0, 0.016)); langkahBos(0, 0.016); gerak.forEach(f => f(0, 0));
@@ -555,10 +585,10 @@ export function mulaiKantor({ agen, bos, pilih, kurangiGerak }) {
 
   return {
     perbarui() { perbarui(); if (kurangiGerak) { daftarOrang.forEach(k => langkahOrang(k, waktu, 0.016)); langkahBos(waktu, 0.016); } },
-    ikuti(id) { ikuti(id); langkahBos(waktu, 0.001); }, jeda(v) { diam = v; },
+    ikuti(id) { ikuti(id); langkahBos(waktu, 0.001); }, jalanJalan, sapa, arah(x, y, lari) { Object.assign(arah, { x, y, lari }); }, jeda(v) { diam = v; },
     umumkan(teks) { pengumuman = { teks, sampai: waktu + 14 }; if (kurangiGerak) langkahBos(waktu, 0.016); },
     // apa yang terlihat di kantor sekarang, untuk kartu detail
     lagi(id) { const k = daftarOrang.find(x => x.a.id === id); if (!k) return ''; if (!sampai(k)) return 'Lagi jalan'; if (!nganggur(k)) return k.a.status === 'nunggu' ? `Di meja ${bos.nama}` : meja[k.i] ? 'Di mejanya' : `Di samping ${daftarOrang[DAMPING.indexOf(k.tempat)]?.a.nama ?? 'meja'}`; const l = BERDUA.has(k.tempat.kg) && kawan(k); return LAGI[k.tempat.kg] + (l ? ` sama ${l.a.nama}` : ''); },
-    kosongkan(v) { kosong = v; bola.visible = false; melayang.splice(0).forEach(m => m.el.remove()); pinWadah.hidden = v; semuaOrang.forEach(k => { k.o.akar.visible = !v; }); meja.forEach(m => m.layar.material.color.setScalar(v ? 0.16 : 1)); },
+    kosongkan(v) { kosong = v; bola.visible = false; melayang.splice(0).forEach(m => m.el.remove()); pinWadah.hidden = v; semuaOrang.forEach(k => { if (k !== diri) k.o.akar.visible = !v; }); meja.forEach(m => m.layar.material.color.setScalar(v ? 0.16 : 1)); },
   };
 }

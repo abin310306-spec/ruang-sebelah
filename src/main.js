@@ -1,4 +1,4 @@
-import { AGEN, BOS, JUDUL, LAPORAN, NASKAH, STATUS, rinciContoh } from './data.js';
+import { AGEN, BOS, JUDUL, KAMU, LAPORAN, NASKAH, STATUS, rinciContoh } from './data.js';
 import { gambarKartu, jam } from './kartu.js';
 import { mulaiKantor } from './kantor.js';
 
@@ -165,15 +165,49 @@ gambarNotif();
 $('#jeda').addEventListener('click', () => aturJeda(!jeda));
 $('#kosong').addEventListener('change', e => aturKosong(e.target.checked));
 $('#cobaLagi').addEventListener('click', () => location.reload());
-addEventListener('keydown', e => { if (e.key === 'Escape' && pilihId) pilih(null); });
+
+// ---------- Jalan-jalan di dalam kantor: keyboard, atau lingkaran geser di layar sentuh ----------
+let diDalam = false;
+const TUTS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, tekan = new Set();
+const kirimArah = lari => { let x = 0, y = 0; for (const t of tekan) { x += TUTS[t][0]; y += TUTS[t][1]; } kantor?.arah(Math.sign(x), Math.sign(y), lari); };
+function aturJalan(v) {
+  if (!kantor || v === diDalam) return;
+  if (v) pilih(null);
+  diDalam = v; tekan.clear(); kantor.jalanJalan(v);
+  $('#jalan').setAttribute('aria-pressed', String(v)); $('#jalan').textContent = v ? 'Keluar' : 'Jalan-jalan';
+  $('#pandu').hidden = $('#joystick').hidden = !v; $('.panggung').classList.toggle('di-dalam', v);
+}
+function dekati(a) {
+  const b = $('#sapa'); if (!a && document.activeElement === b) $('#jalan').focus({ preventScroll: true });
+  b.hidden = !a; if (a) { const k = document.createElement('kbd'); k.textContent = 'E'; k.setAttribute('aria-hidden', 'true'); b.replaceChildren(k, `Sapa ${a.nama}`); }
+}
+$('#jalan').addEventListener('click', () => aturJalan(!diDalam));
+$('#sapa').addEventListener('click', () => kantor.sapa());
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (pilihId) pilih(null); else aturJalan(false); return; }
+  if (!diDalam || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyE' && !e.repeat) { kantor.sapa(); return; }
+  if (TUTS[e.code] && !(e.code.startsWith('Arrow') && e.target.closest?.('aside, #kartu'))) { tekan.add(e.code); e.preventDefault(); } // panah tetap menggulir daftar kalau fokusnya di sana
+  if (tekan.size) kirimArah(e.shiftKey);
+});
+addEventListener('keyup', e => { if (tekan.delete(e.code) || (diDalam && e.key === 'Shift')) kirimArah(e.shiftKey); });
+addEventListener('blur', () => { tekan.clear(); kantor?.arah(0, 0, false); });
+{
+  const j = $('#joystick'), k = j.firstElementChild; let jari = null;
+  const geser = e => { const r = j.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 40, y = (e.clientY - r.top - r.height / 2) / 40, n = Math.max(1, Math.hypot(x, y)); k.style.transform = `translate(${x / n * 34}px,${y / n * 34}px)`; kantor?.arah(x / n, -y / n, false); };
+  const lepas = e => { if (e.pointerId !== jari) return; jari = null; k.style.transform = ''; kantor?.arah(0, 0, false); };
+  j.addEventListener('pointerdown', e => { if (jari !== null) return; jari = e.pointerId; j.setPointerCapture(jari); geser(e); });
+  j.addEventListener('pointermove', e => { if (e.pointerId === jari) geser(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) j.addEventListener(t, lepas);
+}
 gambar();
 
 try {
-  kantor = mulaiKantor({ agen, bos: BOS, pilih, kurangiGerak });
+  kantor = mulaiKantor({ agen, bos: BOS, kamu: KAMU, pilih, dekati, keluar: () => aturJalan(false), kurangiGerak });
   aturJeda(jeda);
 } catch (e) {
   console.warn('3D gagal dimuat:', e);
-  $('#gagal').hidden = false;
+  $('#gagal').hidden = false; $('#jalan').hidden = true;
 }
 $('#muat').hidden = true;
 if (LANGSUNG) sambungkan(); else { aturLaporan(LAPORAN, false); gambar(); setInterval(maju, 6000); }
