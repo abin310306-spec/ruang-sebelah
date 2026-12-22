@@ -151,5 +151,7 @@ test('subagen yang ditandai selesai di keterangannya juga pulang', async () => {
 test('obrolan hanya mencatat saat kerjaan pindah orang, dan langkah yang gagal', async () => {
   const gagal = baris({ type: 'user', timestamp: jam(-28), message: { content: [{ type: 'tool_result', tool_use_id: 'c', is_error: true, content: 'RAHASIA' }] } });
   const { p } = await siapkan(pakai('a', 'Edit', { file_path: 'a.js' }, -40) + pakai('b', 'Edit', { file_path: 'b.js' }, -35) + pakai('c', 'Grep', {}, -30) + gagal);
+  assert.deepEqual(orang(p, 'lana').kandas, { teks: 'Mencari di dalam proyek', waktu: kini - 28e3 }); assert.equal(orang(p, 'karya').kandas, null);
+  assert.equal(p.keadaan(kini + 11 * 60e3).orang.find(o => o.id === 'lana').kandas, null);
   assert.deepEqual(p.keadaan(kini).obrolan.map(o => `${o.dari}>${o.ke} ${o.teks}`), ['lana>jarvis Gagal: Mencari di dalam proyek', 'jarvis>lana Mencari di dalam proyek', 'jarvis>karya Mengedit a.js']);
 });

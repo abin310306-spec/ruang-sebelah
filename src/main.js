@@ -134,6 +134,7 @@ const kabarkan = a => { $('#kabar').textContent = `Barusan: ${a.nama} ${KABAR[a.
 function aturKosong(v) { if (v === kosong) return; kosong = v; if (v) pilih(null); gambar(); kantor?.kosongkan(v); }
 
 // ---------- Simulasi: naskah contoh yang berulang, dipakai kalau halaman dibuka tanpa server ----------
+function jatuh(a) { $('#kabar').textContent = `Barusan: ${a.nama} gagal di langkah ini: ${a.kandas.teks}`; kantor?.panik(a.id, `Gagal: ${a.kandas.teks}`); }
 function maju() {
   if (jeda || kosong || document.hidden) return;
   const n = NASKAH[langkah++ % NASKAH.length];
@@ -142,10 +143,14 @@ function maju() {
     bilang(n.masuk ? 'jarvis' : m.mentor, n.masuk ? m.mentor : 'jarvis', `${n.masuk ? 'Titip anak magang' : 'Anak magang beres'}: ${m.tugas}`, 'magang');
     aturMagang(n.masuk ? [...magang, { ...m, mulai: Date.now() }] : magang.filter(x => x !== m)); gambar(); return;
   }
+  if (n.gagal) {
+    const a = cari(n.gagal), kini = Date.now(); a.kandas = { teks: n.tugas, waktu: kini }; a.gagal++; a.riwayat = [{ teks: n.tugas, oleh: a.id, mulai: kini - 4e3, selesai: kini, gagal: true }, ...a.riwayat].slice(0, 6);
+    bilang(a.id, 'jarvis', `Gagal: ${n.tugas}`, 'gagal'); gambar(); jatuh(a); return;
+  }
   const a = cari(n.id), ganti = a.status !== n.status;
   Object.assign(a, { jenis: null }, n, { mulai: Date.now(), berjalan: n.status === 'kerja' });
   if (ganti) {
-    if (a.riwayat[0] && !a.riwayat[0].selesai) a.riwayat[0].selesai = Date.now();
+    for (const r of a.riwayat) r.selesai ??= Date.now();
     if (n.status === 'kerja') a.riwayat = [{ teks: n.tugas, oleh: a.id, mulai: Date.now(), selesai: null, gagal: false }, ...a.riwayat].slice(0, 6);
     if (n.status === 'kerja') bilang('jarvis', a.id, n.tugas); else if (n.status === 'nunggu') bilang(a.id, BOS.id, `${n.jenis === 'izin' ? 'Minta izin: ' : ''}${n.tanya}`, 'tanya'); else if (n.status === 'selesai') bilang('jarvis', BOS.id, n.tugas, 'hasil');
     if (n.status === 'selesai') aturLaporan([{ ...LAPORAN[0], waktu: Date.now(), mulai: Date.now() - 9 * 60e3, ringkas: `${n.tugas}.`, langkah: a.riwayat.length * 3, gagal: 0, file: a.file ? [{ ...a.file, kali: 1, baris: 0, oleh: a.id }] : [], jumlahFile: a.file ? 1 : 0 }, ...laporan].slice(0, 4), true);
@@ -162,13 +167,15 @@ function maju() {
 let tertahan = null, sudahAda = false;
 function terapkan(d) {
   if (jeda && sudahAda && !d.orang.some(o => o.status === 'nunggu' && cari(o.id).status !== 'nunggu')) { tertahan = d; return; }
+  const kagetan = [];
   for (const o of d.orang) {
     const a = cari(o.id), ganti = a.status !== o.status, baru = o.status === 'nunggu' && (ganti || a.tanya !== o.tanya);
-    Object.assign(a, o); if (ganti && sudahAda) kabarkan(a); if (baru && sudahAda) panggil(a);
+    const kaget = sudahAda && o.kandas && o.kandas.waktu > (a.kandas?.waktu ?? 0);
+    Object.assign(a, o); if (ganti && sudahAda) kabarkan(a); if (kaget) kagetan.push(a); if (baru && sudahAda) panggil(a);
   }
   aturLaporan(d.laporan ?? [], sudahAda);
   aturMagang(d.magang ?? []); aturObrolan(d.obrolan ?? []);
-  sudahAda = true; aturKosong(!d.adaSesi); gambar(); kantor?.perbarui();
+  sudahAda = true; aturKosong(!d.adaSesi); gambar(); kantor?.perbarui(); kagetan.forEach(jatuh);
 }
 function sambungkan() {
   $('#labelKosong').hidden = true;

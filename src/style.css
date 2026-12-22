@@ -78,6 +78,7 @@ svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-wi
 .baris-st .st{font-weight:600} .lama{color:var(--redup);font-variant-numeric:tabular-nums}
 #kartu .tugas,.ringkas{overflow-wrap:anywhere;margin-top:2px;font-size:17px;line-height:1.35;font-weight:500}
 .ringkas{font-size:16px}
+#kartu .kandas{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--latar);font-size:15px;overflow-wrap:anywhere}
 #kartu h4{margin:14px 0 4px;font:600 15px var(--teks)}
 .file{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--garis)}
 .file>div{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -97,6 +98,7 @@ svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-wi
 .efek{position:absolute;left:0;top:0;white-space:nowrap}
 .efek b{display:block;font:700 17px/1 var(--judul);color:var(--tinta);-webkit-text-stroke:5px var(--kertas);paint-order:stroke fill;animation:muncul var(--umur) var(--halus) both}
 .efek.besar b{font-size:28px;color:var(--selesai)}
+.efek.gagal b{font-size:26px}
 .efek.omong b{width:max-content;max-width:230px;white-space:normal;font:600 14px/1.25 var(--teks);-webkit-text-stroke:0;background:var(--kertas);padding:7px 11px;border-radius:12px 12px 12px 3px;box-shadow:0 2px 6px rgb(60 45 20 / .22);--miring:0deg!important;animation-name:omong}
 @keyframes muncul{0%{transform:translate(-50%,6px) rotate(var(--miring)) scale(.4);opacity:0}18%{transform:translate(-50%,-6px) rotate(var(--miring)) scale(1.12);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-26px) rotate(var(--miring));opacity:0}}
 @keyframes omong{0%{transform:translate(-10px,-80%) scale(.6);opacity:0}10%,88%{transform:translate(-10px,-100%);opacity:1}100%{transform:translate(-10px,-108%);opacity:0}}

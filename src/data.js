@@ -29,6 +29,7 @@ export const NASKAH = [
   { id: 'rupa', status: 'selesai', tugas: 'Warna laporan sudah rapi', tool: 'Bash, render gambar' },
   { masuk: { id: 'magang-1', jenis: 'code-reviewer', mentor: 'titi', tugas: 'Cek tombol keranjang', proyek: 'kafe (contoh)' } },
   { id: 'karya', status: 'nunggu', tugas: 'Perlu izin untuk menghapus file lama', jenis: 'izin', tanya: 'Boleh hapus file lama?', tool: 'Bash' },
+  { gagal: 'titi', tugas: 'Tes tombol bayar' },
   { id: 'titi', status: 'diam', tugas: 'Belum dapat tugas', tool: 'Belum ada' },
   { id: 'lana', status: 'selesai', tugas: 'Daftar gambar sudah jadi', tool: 'Glob' },
   { id: 'sastra', status: 'kerja', tugas: 'Tulis README proyek', tool: 'Write README.md' },

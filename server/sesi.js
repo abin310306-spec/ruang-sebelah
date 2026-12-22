@@ -11,6 +11,7 @@ const MASIH_KERJA = 1.5 * MENIT;  // orang tetap di meja sebentar setelah tool t
 const MASIH_HANGAT = 30 * MENIT;  // setelah ini yang selesai kembali diam
 const LANGKAH = 5 * MENIT, JUMLAH_LANGKAH = 24; // jejak dua jam terakhir
 const MAGANG_HILANG = 15 * MENIT; // subagen yang berhenti tanpa pamit dianggap pulang
+const BARU_GAGAL = 10 * MENIT;    // selama ini langkah gagal masih disebut di kartu orangnya
 const OBROLAN = 3 * 60 * MENIT;    // obrolan yang ditampilkan
 const POTONGAN = 4 * 1024 * 1024;
 
@@ -160,7 +161,8 @@ export class Pembaca {
       const punya = semua.filter(k => k.id === id).sort((a, b) => a.mulai - b.mulai), akhir = punya.at(-1);
       const hidup = k => !k.selesai && kini - (this.sesi.get(k.sesi)?.terakhir ?? 0) < MASIH_HANGAT;
       const jalan = punya.findLast(hidup);
-      const o = { id, status: 'diam', tugas: 'Belum ada kerjaan', tool: 'Belum ada', tanya: null, jenis: null };
+      const o = { id, status: 'diam', tugas: 'Belum ada kerjaan', tool: 'Belum ada', tanya: null, jenis: null, kandas: null };
+      const jatuh = punya.findLast(k => k.gagal && kini - k.selesai < BARU_GAGAL); if (jatuh) o.kandas = { teks: jatuh.teks, waktu: jatuh.selesai };
       const izin = ditahan.find(d => d.id === id);
       if (izin) Object.assign(o, { status: 'nunggu', jenis: 'izin', tugas: izin.teks, tanya: izin.teks, tool: izin.tool });
       else if (jalan?.nunggu) Object.assign(o, { status: 'nunggu', tugas: jalan.teks, tanya: jalan.teks, tool: jalan.tool });

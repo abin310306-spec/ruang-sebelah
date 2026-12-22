@@ -107,6 +107,9 @@ export function buatOrang(a, i, mat) {
       Object.assign(q, { dx: 0, dy: Math.sin(t * 0.9) * 0.06, ky: Math.sin(t * 0.7) * 0.12 });
       if (ayun) Object.assign(q, { lx: -0.15, lz: 2.45 + Math.sin(t * 7) * 0.22, ls: -0.35, y: 0.555 + Math.abs(Math.sin(t * 3.5)) * 0.018, kx: -0.08 });
       else Object.assign(q, { rx: -0.35, rz: 0.1, rs: -1.3, lx: -0.35, lz: -0.1, ls: -1.3 });
+    } else if (nama === 'panik') {
+      // dua tangan di kepala, badan goyang, kepala geleng-geleng
+      Object.assign(q, { lx: -2.5, lz: 0.55, ls: -2.0, rx: -2.5, rz: -0.55, rs: -2.0, dy: Math.sin(t * 7) * 0.22, dx: 0.1, ky: Math.sin(t * 9) * 0.35, kx: 0.12, plx: Math.sin(t * 14) * 0.12, prx: -Math.sin(t * 14) * 0.12, pls: 0.2, prs: 0.2, y: 0.54 + Math.abs(Math.sin(t * 14)) * 0.02 });
     } else if (nama === 'santai') {
       Object.assign(q, { dx: -0.2 + n * 0.012, plx: -1.42, prx: -1.62, pls: 1.35, prs: 1.05, lx: -0.25, lz: 0.55, ls: -0.55, rx: -0.45, rz: -0.12, rs: -0.75, kx: 0.05 });
     } else if (nama === 'ngopi') {

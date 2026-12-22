@@ -386,7 +386,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
       } else if (EFEK[kg]) dariOrang(k, acakDari(EFEK[kg]));
       else if (BERDUA.has(kg) && !kawan(k)) { dariOrang(k, kg === 'pingpong' ? 'Siapa lawan gua?' : 'Sini ngobrol', 'omong', 2.2); k.efek = 7; }
     }
-    for (const k of daftarOrang) if (k.jawab && t > k.jawab.jam) { if (sampai(k) && k.tempat.kg === 'ngobrol') dariOrang(k, k.jawab.teks, 'omong', 2.4); k.jawab = null; }
+    for (const k of daftarOrang) if (k.jawab && t > k.jawab.jam) { if (k.jawab.dimana || (sampai(k) && k.tempat.kg === 'ngobrol')) dariOrang(k, k.jawab.teks, 'omong', 2.4); k.jawab = null; }
 
     const pemain = daftarOrang.filter(k => nganggur(k) && sampai(k) && k.tempat.kg === 'pingpong');
     bola.visible = pemain.length === 2 && !kosong;
@@ -424,6 +424,13 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
       k.el.classList.toggle('pilih', k.a.id === dipilih && !nunggu);
     }
     for (const k of daftarMagang) { const p = !k.kosong && k.a.id === dipilih; k.el.classList.toggle('buka', p); k.el.classList.toggle('pilih', p); }
+  }
+
+  // Satu langkah gagal: orangnya kaget sebentar. Dibatasi, karena langkah gagal kadang beruntun.
+  function panik(id, teks) {
+    const k = daftarOrang.find(x => x.a.id === id); if (!k || diam || kosong || waktu < (k.panik ?? 0) + 6) return;
+    k.panik = waktu + 5; k.efek = 5.5; dariOrang(k, 'waduh!', 'gagal', 1.6);
+    k.jawab = { teks: teks.length > 60 ? teks.slice(0, 59).trimEnd() + '…' : teks, jam: waktu + 1.3, dimana: true };
   }
 
   // Subagen baru masuk lewat pintu depan; yang selesai pamit lalu keluar
@@ -507,7 +514,8 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
       }
     } else {
       o.akar.rotation.y = arahDamp(o.akar.rotation.y, k.tempat.arah, 7, dt);
-      o.pose(k.tempat.kg === 'pingpong' && !kawan(k) ? 'berdiri' : k.tempat.pose, k.tempat.duduk, k.tempat.sisi);
+      if (t < k.panik) o.pose('panik', 0);
+      else o.pose(k.tempat.kg === 'pingpong' && !kawan(k) ? 'berdiri' : k.tempat.pose, k.tempat.duduk, k.tempat.sisi);
     }
     if (!kurangiGerak) angkat(k, t, dt);
     o.gerak(t, dt);
@@ -636,7 +644,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     perbarui() { perbarui(); if (kurangiGerak) { daftarOrang.forEach(k => langkahOrang(k, waktu, 0.016)); langkahBos(waktu, 0.016); } },
     ikuti(id) { ikuti(id); langkahBos(waktu, 0.001); }, jalanJalan, sapa, arah(x, y, lari) { Object.assign(arah, { x, y, lari }); }, jeda(v) { diam = v; },
     umumkan(teks) { pengumuman = { teks, sampai: waktu + 14 }; if (kurangiGerak) langkahBos(waktu, 0.016); },
-    magang(baru) { aturMagang(baru); if (kurangiGerak) langkahMagang(waktu, 0.016); },
+    panik, magang(baru) { aturMagang(baru); if (kurangiGerak) langkahMagang(waktu, 0.016); },
     // apa yang terlihat di kantor sekarang, untuk kartu detail
     lagi(id) { const g = daftarMagang.find(x => !x.kosong && x.a.id === id); if (g) return sampai(g) ? `Duduk di meja ${daftarOrang[g.meja].a.nama}` : 'Baru datang'; const k = daftarOrang.find(x => x.a.id === id); if (!k) return ''; if (!sampai(k)) return 'Lagi jalan'; if (!nganggur(k)) return k.a.status === 'nunggu' ? `Di meja ${bos.nama}` : meja[k.i] ? 'Di mejanya' : `Di samping ${daftarOrang[DAMPING.indexOf(k.tempat)]?.a.nama ?? 'meja'}`; const l = BERDUA.has(k.tempat.kg) && kawan(k); return LAGI[k.tempat.kg] + (l ? ` sama ${l.a.nama}` : ''); },
     kosongkan(v) { kosong = v; bola.visible = false; melayang.splice(0).forEach(m => m.el.remove()); pinWadah.hidden = v; semuaOrang.forEach(k => { if (k !== diri) k.o.akar.visible = !v; }); pasangMagang(); meja.forEach(m => m.layar.material.color.setScalar(v ? 0.16 : 1)); },

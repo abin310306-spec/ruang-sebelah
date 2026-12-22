@@ -28,6 +28,7 @@ function isiAgen(a, agen, lagi) {
   const st = buat('p', 'baris-st'); st.append(buat('span', 'st ' + a.status, STATUS[a.status]));
   if (a.mulai) { const w = buat('span', 'lama'); w.dataset.mulai = a.berjalan ? a.mulai : ''; w.textContent = a.berjalan ? '' : `terakhir jam ${jam(a.mulai)}`; st.append(w); }
   f.append(st, buat('p', 'tugas', a.tugas));
+  if (a.kandas) f.append(buat('p', 'kandas', `Baru gagal, jam ${jam(a.kandas.waktu)}: ${a.kandas.teks}`));
   if (a.file) { const u = buat('ul', 'file-list'); u.append(barisFile({ ...a.file, oleh: null }, agen)); f.append(buat('h4', '', 'File terakhir'), u); }
   if (a.riwayat?.length) {
     f.append(buat('h4', '', 'Langkah terakhir'));
@@ -81,7 +82,7 @@ export function gambarKartu({ id, agen, laporan, lagi, tutup }) {
     k.querySelector('.tutup').addEventListener('click', tutup);
   }
   // dibangun ulang hanya kalau datanya berubah, supaya posisi gulir dan fokus tidak hilang
-  const baru = bos ? JSON.stringify(laporan) : JSON.stringify([a.status, a.tugas, a.mulai, a.berjalan, a.riwayat, a.file, a.menit, a.token]);
+  const baru = bos ? JSON.stringify(laporan) : JSON.stringify([a.status, a.tugas, a.mulai, a.berjalan, a.riwayat, a.file, a.menit, a.token, a.kandas]);
   const isi = k.querySelector('.isi');
   if (baru !== kunci) { kunci = baru; const y = isi.scrollTop; isi.replaceChildren(bos ? isiBos(laporan, agen) : isiAgen(a, agen, lagi)); isi.scrollTop = y; }
   const w = isi.querySelector('.lama'); if (w?.dataset.mulai) w.textContent = `sudah ${durasi(Date.now() - w.dataset.mulai)}`;
