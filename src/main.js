@@ -197,6 +197,8 @@ function aturJeda(v) {
 for (const t of ['#keBos', '#hasil']) $(t).addEventListener('click', () => pilih(pilihId === BOS.id ? null : BOS.id));
 $('#notif').addEventListener('click', async () => { await Notification.requestPermission(); gambarNotif(); });
 gambarNotif();
+$('#malam').addEventListener('click', () => kantor?.gantiSuasana());
+const saatSuasana = nama => { $('.panggung').classList.toggle('malam', nama === 'malam'); $('#malam').setAttribute('aria-pressed', String(nama === 'malam')); };
 $('#jeda').addEventListener('click', () => aturJeda(!jeda));
 $('#kosong').addEventListener('change', e => aturKosong(e.target.checked));
 $('#cobaLagi').addEventListener('click', () => location.reload());
@@ -238,7 +240,7 @@ addEventListener('blur', () => { tekan.clear(); kantor?.arah(0, 0, false); });
 gambar();
 
 try {
-  kantor = mulaiKantor({ agen, bos: BOS, kamu: KAMU, pilih, dekati, keluar: () => aturJalan(false), kurangiGerak });
+  kantor = mulaiKantor({ agen, bos: BOS, kamu: KAMU, pilih, dekati, keluar: () => aturJalan(false), saatSuasana, kurangiGerak });
   aturJeda(jeda);
 } catch (e) {
   console.warn('3D gagal dimuat:', e);

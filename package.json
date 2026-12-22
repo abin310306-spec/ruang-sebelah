@@ -12,7 +12,7 @@
     "build": "node build.mjs",
     "start": "node skrip/ruang.mjs buka",
     "stop": "node skrip/ruang.mjs tutup",
-    "test": "node --test server/sesi.test.js src/denah.test.js"
+    "test": "node --test server/sesi.test.js src/denah.test.js src/suasana.test.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

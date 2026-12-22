@@ -49,6 +49,12 @@ header p{margin-top:6px;color:var(--redup)}
 .kendali button:hover,.kendali button[aria-pressed=true]{background:var(--latar)}
 svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
+/* Malam: latarnya gelap, jadi tulisan yang langsung di atas latar ikut terang. Panelnya tetap kertas. */
+header h1,header p{transition:color .6s}
+.malam header h1{color:var(--kertas)}
+.malam header p{color:#D5CFC2}
+.malam #jalan[aria-pressed=false]{background:var(--kertas);color:var(--tinta)}
+.malam #jalan[aria-pressed=false]:hover{background:var(--latar)}
 /* Jalan-jalan: satu tombol tinta di panggung, karena ini ajakan utamanya */
 #jalan{position:absolute;right:20px;top:20px;padding:0 18px;background:var(--tinta);color:var(--kertas)}
 #jalan:hover,#sapa:hover{background:#403B34}
@@ -166,6 +172,7 @@ input{width:20px;height:20px;accent-color:var(--tinta)}
   h1{font-size:30px}
   .kendali{right:12px;bottom:12px}
   #jauh,#dekat{display:none}
+  .kendali button{padding:0 9px}
   #jalan{top:auto;right:12px;bottom:72px}
   #pandu{top:12px;max-width:none;width:calc(100% - 24px)}
   /* di HP kartunya jadi lembar bawah, supaya rinciannya tetap lengkap */

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { AYUN, LOMPAT, PUTARAN, buatOrang } from './orang.js';
 import { gabung } from './gabung.js';
 import { AYUNAN, BOS_X, BOS_Z, HUB, HUB_TIMUR, MASUK, MEJA_X, PINGPONG, TANAMAN, TENGAH, TRAMPOLIN, melangkah } from './denah.js';
+import { SUASANA, suasanaJam } from './suasana.js';
 
 const { damp } = THREE.MathUtils;
 const $ = s => document.querySelector(s);
@@ -91,7 +92,7 @@ function jalur(dari, ke, posisi) {
   return kurva;
 }
 
-export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGerak }) {
+export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, saatSuasana, kurangiGerak }) {
   const acakDari = a => a[Math.floor(Math.random() * a.length)];
   const wadah = $('#panggung'), kanvas = $('#c');
   const renderer = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true });
@@ -100,7 +101,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#EFEBE1');
   const kamera = new THREE.PerspectiveCamera(24, 1, 1, 200);
 
-  scene.add(new THREE.HemisphereLight('#FFFDF8', '#D9C3A4', 2.1));
+  const langit = new THREE.HemisphereLight('#FFFDF8', '#D9C3A4', 2.1); scene.add(langit);
   const matahari = new THREE.DirectionalLight('#FFE9C9', 2.3);
   matahari.position.set(9 + TENGAH, 15, 8); matahari.target.position.x = TENGAH; scene.add(matahari.target); matahari.castShadow = true;
   matahari.shadow.mapSize.set(2048, 2048); matahari.shadow.radius = 5; matahari.shadow.normalBias = 0.03;
@@ -192,7 +193,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
   const buku = kotak(0.34, 0.05, 0.24, '#C65D3B', -5.02, 0.455, -1.6, scene, 0.015); buku.rotation.y = 0.4;
   tabung(0.055, 0.045, 0.1, KRIM, -4.65, 0.48, -1.45);
   tabung(0.2, 0.24, 0.05, GELAP, -6.55, 0.03, -3.8); tabung(0.02, 0.02, 1.7, GELAP, -6.55, 0.85, -3.8);
-  taruh(new THREE.CylinderGeometry(0.17, 0.3, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: '#FFF1D2', emissive: '#FFD88F', emissiveIntensity: 0.5, side: THREE.DoubleSide }), -6.55, 1.75, -3.8);
+  taruh(new THREE.CylinderGeometry(0.17, 0.3, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: '#FFF1D2', emissive: '#FFD88F', emissiveIntensity: 0.5, side: THREE.DoubleSide }), -6.55, 1.75, -3.8).material.userData.lampu = [0.5, 1.5];
 
   // Kucing kantor: tidur di karpet, napasnya pelan, ekornya sesekali bergerak
   const kucing = grup(-3.95, 0.04, -1.0, 0.7), BULU = '#D08B4C';
@@ -209,6 +210,11 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
   kotak(4.3, 0.03, 8.5, '#93AC7E', 9.65, 0.016, 0, scene, 0.015).castShadow = false; kotak(4.1, 0.032, 8.3, HIJAU_ALAS, 9.65, 0.018, 0, scene, 0.015).castShadow = false;
   // umbul-umbul segitiga di dinding
   for (let n = 0; n < 9; n++) { const u = n / 8, b = taruh(new THREE.ConeGeometry(0.17, 0.34, 3), [BATA, KUNING, BIRU, KAIN][n % 4], 7.9 + u * 3.5, 2.3 - Math.sin(u * Math.PI) * 0.42, 0.13, belakang); b.rotation.x = Math.PI; b.scale.z = 0.12; }
+  // lampu gantung kecil di antara umbul-umbul, menyala saat gelap
+  const bohlam = new THREE.MeshStandardMaterial({ color: '#F4EDDF', emissive: '#FFC766', emissiveIntensity: 0 });
+  const untaian = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 12, 10), bohlam, 8), letak = new THREE.Matrix4();
+  for (let n = 0; n < 8; n++) { const u = (n + 0.5) / 8; untaian.setMatrixAt(n, letak.makeTranslation(7.9 + u * 3.5, 2.42 - Math.sin(u * Math.PI) * 0.42, 0.14)); }
+  belakang.add(untaian);
   const [px, pz] = PINGPONG;
   kotak(2.2, 0.06, 1.2, '#2F6B62', px, 0.74, pz, scene, 0.02);
   kotak(2.16, 0.062, 0.025, KRIM, px, 0.742, pz, scene, 0.004); for (const s of [-0.58, 0.58]) kotak(2.16, 0.062, 0.03, KRIM, px, 0.742, pz + s, scene, 0.004);
@@ -291,6 +297,23 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     kotak(0.36, 0.02, 0.25, '#8E8A82', 0, 0.01, 0, laptop, 0.008); const tutupLaptop = kotak(0.36, 0.24, 0.015, '#8E8A82', 0, 0.13, -0.15, laptop, 0.008); tutupLaptop.rotation.x = -0.25;
     return { tempat: t, tekstur, layar, kursi, laptop, putar: 0 };
   });
+
+  // ---------- Siang dan malam: mengikuti jam di komputer, bisa dibalik dengan tombol ----------
+  const kapLampu = []; scene.traverse(o => { if (o.material?.userData.lampu) kapLampu.push(o.material); });
+  const lampu = [[-5.6, 1.7, -3.0, 7], [0.5, 2.7, -1.0, 9], [3.6, 2.7, -1.0, 9], [-0.7, 2.5, 3.0, 8], [9.6, 2.9, -0.4, 13]].map(([x, y, z, kuat]) => { const l = new THREE.PointLight('#FFCF8F', 0, 11, 1.6); l.position.set(x, y, z); l.userData.kuat = kuat; scene.add(l); return l; });
+  const cahaya = { isi: 0, kuat: 0, kilau: 0, lampu: 0 }, warnaTujuan = new THREE.Color(), arahSurya = new THREE.Vector3();
+  let dipaksa = null, namaSuasana = null;
+  function suasana(dt) {
+    const d = new Date(), nama = dipaksa ?? suasanaJam(d.getHours() + d.getMinutes() / 60), s = SUASANA[nama], l = dt === null || kurangiGerak ? 1 : 1 - Math.exp(-2.6 * dt);
+    if (nama !== namaSuasana) { namaSuasana = nama; saatSuasana(nama); }
+    for (const k in cahaya) cahaya[k] += (s[k] - cahaya[k]) * l;
+    for (const [w, k] of [[scene.background, 'latar'], [langit.color, 'langit'], [langit.groundColor, 'lantai'], [matahari.color, 'surya'], [kaca.emissive, 'kaca']]) w.lerp(warnaTujuan.set(s[k]), l);
+    matahari.position.lerp(arahSurya.set(s.dari[0] + TENGAH, s.dari[1], s.dari[2]), l);
+    langit.intensity = cahaya.isi; matahari.intensity = cahaya.kuat; kaca.emissiveIntensity = cahaya.kilau; bohlam.emissiveIntensity = cahaya.lampu * 1.6;
+    for (const m of kapLampu) m.emissiveIntensity = m.userData.lampu[0] + (m.userData.lampu[1] - m.userData.lampu[0]) * cahaya.lampu;
+    for (const p of lampu) p.intensity = p.userData.kuat * cahaya.lampu;
+  }
+  suasana(null);
 
   hidup.forEach(gabung); gabung(scene);
 
@@ -634,7 +657,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     const dt = Math.min((s - lalu) / 1000, 0.05); lalu = s;
     if (dt <= 0) return;
     if (!diam) { waktu += dt; gerak.forEach(f => f(waktu, dt)); if (!kurangiGerak && !kosong) kehidupan(waktu, dt); daftarOrang.forEach(k => langkahOrang(k, waktu, dt)); langkahMagang(waktu, dt); langkahBos(waktu, dt); }
-    langkahDiri(dt); langkahKamera(dt); renderer.render(scene, kamera); langkahPin(); if (!diam) langkahTulisan(dt);
+    suasana(dt); langkahDiri(dt); langkahKamera(dt); renderer.render(scene, kamera); langkahPin(); if (!diam) langkahTulisan(dt);
   }
   perbarui();
   daftarOrang.forEach(k => langkahOrang(k, 0, 0.016)); langkahBos(0, 0.016); gerak.forEach(f => f(0, 0));
@@ -644,6 +667,7 @@ export function mulaiKantor({ agen, bos, kamu, pilih, dekati, keluar, kurangiGer
     perbarui() { perbarui(); if (kurangiGerak) { daftarOrang.forEach(k => langkahOrang(k, waktu, 0.016)); langkahBos(waktu, 0.016); } },
     ikuti(id) { ikuti(id); langkahBos(waktu, 0.001); }, jalanJalan, sapa, arah(x, y, lari) { Object.assign(arah, { x, y, lari }); }, jeda(v) { diam = v; },
     umumkan(teks) { pengumuman = { teks, sampai: waktu + 14 }; if (kurangiGerak) langkahBos(waktu, 0.016); },
+    gantiSuasana() { dipaksa = namaSuasana === 'malam' ? 'siang' : 'malam'; },
     panik, magang(baru) { aturMagang(baru); if (kurangiGerak) langkahMagang(waktu, 0.016); },
     // apa yang terlihat di kantor sekarang, untuk kartu detail
     lagi(id) { const g = daftarMagang.find(x => !x.kosong && x.a.id === id); if (g) return sampai(g) ? `Duduk di meja ${daftarOrang[g.meja].a.nama}` : 'Baru datang'; const k = daftarOrang.find(x => x.a.id === id); if (!k) return ''; if (!sampai(k)) return 'Lagi jalan'; if (!nganggur(k)) return k.a.status === 'nunggu' ? `Di meja ${bos.nama}` : meja[k.i] ? 'Di mejanya' : `Di samping ${daftarOrang[DAMPING.indexOf(k.tempat)]?.a.nama ?? 'meja'}`; const l = BERDUA.has(k.tempat.kg) && kawan(k); return LAGI[k.tempat.kg] + (l ? ` sama ${l.a.nama}` : ''); },
