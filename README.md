@@ -93,7 +93,7 @@ tailscale serve --bg --https=8443 http://127.0.0.1:4321
 node skrip/ruang.mjs atur alamatHP nama-laptop.nama-jaringan.ts.net:8443
 ```
 
-Dari HP hanya bisa melihat. Tutup lagi dengan `tailscale serve --https=8443 off`.
+Dari HP hanya bisa melihat. Tutup lagi dengan `tailscale serve --https=8443 off`. Kalau laptopnya tidur, kantornya ikut berhenti, dan halamannya nyambung lagi sendiri begitu laptopnya bangun.
 
 ## Ubah sendiri
 

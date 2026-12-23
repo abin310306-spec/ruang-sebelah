@@ -190,9 +190,18 @@ function sambungkan() {
   $('#labelKosong').hidden = true;
   const catatan = t => { $('#catatan').textContent = t; };
   catatan('Menyambung ke server lokal...');
-  const s = new EventSource('/aliran');
-  s.onmessage = e => { terapkan(JSON.parse(e.data)); catatan('Data asli dari sesi Claude di laptop ini. Tiap orang mewakili satu jenis kerjaan. Main dan ngobrolnya cuma hiasan.'); };
-  s.onerror = () => catatan('Sambungan ke server lokal putus. Yang terlihat data terakhir. Buka lagi dengan /ruang-sebelah:buka');
+  // Server berdenyut tiap 10 detik. Kalau sepi terlalu lama (laptop habis tidur, jaringan HP ganti), sambungan dibuka ulang dari awal.
+  let s, kabarTerakhir = 0;
+  const sambung = () => {
+    s?.close(); kabarTerakhir = Date.now(); s = new EventSource('/aliran');
+    s.addEventListener('denyut', () => { kabarTerakhir = Date.now(); });
+    s.onmessage = e => { kabarTerakhir = Date.now(); terapkan(JSON.parse(e.data)); catatan('Data asli dari sesi Claude di laptop ini. Tiap orang mewakili satu jenis kerjaan. Main dan ngobrolnya cuma hiasan.'); };
+    s.onerror = putus;
+  };
+  const putus = () => catatan('Sambungan putus, yang terlihat data terakhir. Laptopnya mungkin tidur atau kantornya ditutup. Halaman ini mencoba lagi sendiri. Kalau kantornya tutup: /ruang-sebelah:buka');
+  const periksa = () => { const diam = Date.now() - kabarTerakhir; if (s.readyState === EventSource.CLOSED ? diam > 4000 : diam > 25000) { putus(); sambung(); } };
+  sambung(); setInterval(periksa, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) periksa(); });
 }
 if (LANGSUNG) for (const a of agen) Object.assign(a, { status: 'diam', tugas: 'Membaca sesi...', tool: 'Belum ada', menit: 0, token: 0, langkah: 0, riwayat: [], file: null, proyek: null, mulai: null, jejak: a.jejak.map(() => 'diam') });
 

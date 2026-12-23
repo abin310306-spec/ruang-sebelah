@@ -1,6 +1,6 @@
 {
   "name": "ruang-sebelah",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Kantor 3D di laptop sendiri yang menampilkan agen Claude Code kamu bekerja, minta izin, dan main pingpong saat nganggur. Bisa kamu masuki dan sapa orangnya.",
   "author": { "name": "Ahmad Rafsan Maynarazbin", "url": "https://github.com/abin310306-spec" },
   "homepage": "https://github.com/abin310306-spec/ruang-sebelah",

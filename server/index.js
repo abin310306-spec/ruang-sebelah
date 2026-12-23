@@ -54,6 +54,7 @@ function siarkan() {
   terakhir = baru;
   for (const p of penonton) p.write(`data: ${baru}\n\n`);
 }
+setInterval(() => { for (const p of penonton) p.write('event: denyut\ndata: 1\n\n'); }, 10000); // supaya halaman tahu sambungannya masih hidup
 let putaran = 0;
 async function detak() {
   try {
