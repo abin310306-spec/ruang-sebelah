@@ -1,3 +1,12 @@
 node_modules/
 design/arah/
 .omc/
+
+# Kunci dan setelan lokal
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.netlify/
+.vercel/
